@@ -3,22 +3,18 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Eelarve ja Kulude Tabel</title>
+  <title>Eelarve ja Kulude Tabel - Live Sync</title>
   <script src="https://www.gstatic.com/antigravity/web/dev/tailwindcss.min.js"></script>
   <style>
     :root {
-      --bg: #0f172a;
+      --bg: #0b1120;
       --card-bg: #1e293b;
       --card-border: #334155;
       --text-main: #f8fafc;
       --text-muted: #94a3b8;
-      --primary: #38bdf8;
-      --accent: #818cf8;
-      --success: #34d399;
-      --warning: #fbbf24;
     }
     body {
-      background-color: #0b1120;
+      background-color: var(--bg);
       color: var(--text-main);
       font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
     }
@@ -34,11 +30,41 @@
     .cat-kodu { background: rgba(56, 189, 248, 0.15); color: #38bdf8; border: 1px solid rgba(56, 189, 248, 0.3); }
     .cat-hygieen { background: rgba(244, 114, 182, 0.15); color: #f472b6; border: 1px solid rgba(244, 114, 182, 0.3); }
     .cat-tehnika { background: rgba(251, 191, 36, 0.15); color: #fbbf24; border: 1px solid rgba(251, 191, 36, 0.3); }
+    .cat-lemmik { background: rgba(168, 85, 247, 0.15); color: #c084fc; border: 1px solid rgba(168, 85, 247, 0.3); }
     .cat-muu { background: rgba(148, 163, 184, 0.15); color: #94a3b8; border: 1px solid rgba(148, 163, 184, 0.3); }
   </style>
 </head>
 <body class="p-4 sm:p-6 min-h-screen">
   <div class="max-w-6xl mx-auto space-y-6">
+
+    <!-- Live Sync Alert Bar -->
+    <div id="syncStatusBar" class="bg-gradient-to-r from-sky-950/70 via-slate-900 to-indigo-950/70 border border-sky-500/40 p-4 rounded-xl flex flex-col md:flex-row items-start md:items-center justify-between gap-3 shadow-md">
+      <div class="flex items-center gap-3">
+        <span id="syncIndicator" class="flex h-3 w-3 relative">
+          <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
+          <span class="relative inline-flex rounded-full h-3 w-3 bg-emerald-500"></span>
+        </span>
+        <div>
+          <div class="text-sm font-semibold text-white flex items-center gap-2">
+            <span>Reaalajas faili jälgimine (Live Sync)</span>
+            <span id="syncStateText" class="text-xs font-normal text-emerald-400 bg-emerald-950/60 border border-emerald-500/40 px-2 py-0.5 rounded-full">Valmis ühendamiseks</span>
+          </div>
+          <p class="text-xs text-slate-400 mt-0.5" id="syncSubText">
+            Klõpsa kõrval nuppu <strong>„Ühenda fail kettalt“</strong> – leht hakkab faili jälgima ning uueneb salvestamisel automaatselt!
+          </p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2 w-full md:w-auto">
+        <button id="connectLiveFileBtn" class="flex-1 md:flex-none bg-sky-600 hover:bg-sky-500 text-white font-medium text-xs px-3.5 py-2 rounded-lg transition flex items-center justify-center gap-1.5 shadow">
+          <span>🔄</span> Ühenda fail kettalt (Live Sync)
+        </button>
+        <label class="cursor-pointer bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 text-xs px-3 py-2 rounded-lg transition flex items-center gap-1.5">
+          <span>📁</span> Vali käsitsi
+          <input type="file" id="csvFileInput" accept=".csv" class="hidden">
+        </label>
+      </div>
+    </div>
 
     <!-- Header -->
     <header class="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-4 border-b border-slate-700">
@@ -47,39 +73,35 @@
           <span>📊</span> Eelarve ja Kulude Liigitaja
         </h1>
         <p class="text-sm text-slate-400 mt-1">
-          Sorteerib tooted failist <span class="font-mono text-sky-400">tooted_ja_summad.csv</span> automaatselt kategooriatesse
+          Kategoriseerib tooted ja arvutab eelarve osakaalud
         </p>
       </div>
 
       <!-- Action buttons -->
       <div class="flex flex-wrap items-center gap-2">
-        <label class="cursor-pointer bg-slate-800 hover:bg-slate-700 text-sky-400 border border-slate-600 px-3 py-2 rounded-lg text-sm font-medium transition flex items-center gap-2 shadow-sm">
-          <span>📁</span> Laadi uus .csv
-          <input type="file" id="csvFileInput" accept=".csv" class="hidden">
-        </label>
-        <button id="exportCsvBtn" class="bg-slate-800 hover:bg-slate-700 text-emerald-400 border border-slate-600 px-3 py-2 rounded-lg text-sm font-medium transition flex items-center gap-2 shadow-sm">
-          <span>💾</span> Salvesta .csv
+        <button id="exportCsvBtn" class="bg-slate-800 hover:bg-slate-700 text-emerald-400 border border-slate-700 px-3 py-2 rounded-lg text-sm font-medium transition flex items-center gap-2 shadow-sm">
+          <span>💾</span> Ekspordi .csv
         </button>
-        <button id="toggleAddModalBtn" class="bg-sky-600 hover:bg-sky-500 text-white px-3 py-2 rounded-lg text-sm font-medium transition flex items-center gap-2 shadow-sm">
-          <span>➕</span> Lisa toode
+        <button id="toggleAddModalBtn" class="bg-emerald-600 hover:bg-emerald-500 text-white px-3 py-2 rounded-lg text-sm font-medium transition flex items-center gap-2 shadow-sm">
+          <span>➕</span> Lisa toode lehelt
         </button>
       </div>
     </header>
 
     <!-- Quick Add Form (Collapsible) -->
-    <div id="addFormCard" class="hidden bg-slate-800/80 border border-sky-500/40 p-4 rounded-xl shadow-lg transition-all">
+    <div id="addFormCard" class="hidden bg-slate-800/90 border border-sky-500/40 p-4 rounded-xl shadow-lg transition-all">
       <h3 class="text-sm font-semibold text-sky-300 mb-3 flex items-center gap-2">
-        <span>✨</span> Lisa tabelisse uus toode (automaatne kategooria tuvastus)
+        <span>✨</span> Lisa toode otse lehelt (tuvastab kategooria koheselt)
       </h3>
       <form id="addItemForm" class="grid grid-cols-1 sm:grid-cols-12 gap-3 items-end">
         <div class="sm:col-span-6">
           <label class="block text-xs text-slate-300 mb-1">Toote nimetus</label>
-          <input type="text" id="newProductName" placeholder="nt. Apelsinimahl 1l või Tolmuimeja" required
+          <input type="text" id="newProductName" placeholder="nt. Kassitoit 400g või Tolmuimeja" required
             class="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-sky-500">
         </div>
         <div class="sm:col-span-3">
           <label class="block text-xs text-slate-300 mb-1">Summa (€)</label>
-          <input type="number" id="newProductPrice" step="0.01" min="0.01" placeholder="nt. 2.49" required
+          <input type="number" id="newProductPrice" step="0.01" min="0.01" placeholder="nt. 4.90" required
             class="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-sky-500">
         </div>
         <div class="sm:col-span-3 flex gap-2">
@@ -121,7 +143,7 @@
     <div class="bg-slate-800/60 border border-slate-700/80 p-4 sm:p-5 rounded-xl space-y-4">
       <div class="flex items-center justify-between">
         <h2 class="text-sm font-semibold uppercase tracking-wider text-slate-300">Kategooriate jaotus & Eelarve osakaal</h2>
-        <span class="text-xs text-slate-400" id="catCountStatus">4 kategooriat</span>
+        <span class="text-xs text-slate-400" id="catCountStatus">5 kategooriat</span>
       </div>
       <div id="categoryProgressList" class="grid grid-cols-1 md:grid-cols-2 gap-3">
         <!-- Injected via JS -->
@@ -132,13 +154,14 @@
     <div class="bg-slate-800/60 border border-slate-700/80 p-4 rounded-xl flex flex-col md:flex-row gap-3 items-stretch md:items-center justify-between">
       <div class="flex flex-1 flex-col sm:flex-row gap-2">
         <div class="relative flex-1">
-          <input type="text" id="searchInput" placeholder="Otsi toodet (nt. piim, lamp)..."
+          <input type="text" id="searchInput" placeholder="Otsi toodet (nt. kassitoit, piim, lamp)..."
             class="w-full bg-slate-900 border border-slate-700 rounded-lg pl-9 pr-3 py-2 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-sky-500">
           <span class="absolute left-3 top-2.5 text-slate-500 text-sm">🔍</span>
         </div>
         <select id="categoryFilter" class="bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-sm text-slate-200 focus:outline-none focus:border-sky-500">
           <option value="all">Kõik kategooriad</option>
           <option value="Toidukaubad">Toidukaubad</option>
+          <option value="Lemmikloomad">Lemmikloomad</option>
           <option value="Kodu ja majapidamine">Kodu ja majapidamine</option>
           <option value="Hügieen ja kehahooldus">Hügieen ja kehahooldus</option>
           <option value="Tehnika ja elektroonika">Tehnika ja elektroonika</option>
@@ -186,14 +209,14 @@
     </div>
 
     <!-- Notification Toast -->
-    <div id="toast" class="fixed bottom-5 right-5 bg-slate-800 border border-sky-500 text-sky-200 px-4 py-2.5 rounded-lg shadow-xl text-sm transition-opacity duration-300 opacity-0 pointer-events-none">
+    <div id="toast" class="fixed bottom-5 right-5 bg-slate-800 border border-sky-500 text-sky-200 px-4 py-2.5 rounded-lg shadow-xl text-sm transition-opacity duration-300 opacity-0 pointer-events-none z-50">
       Teavitus
     </div>
   </div>
 
   <script>
     // Initial 35 items from tooted_ja_summad.csv
-    const INITIAL_CSV_RAW = `Toode,Summa (€)
+    let lastLoadedRawCSV = `Toode,Summa (€)
 Piim (1 l),1.19
 Rukkileib,1.45
 Või (200 g),2.29
@@ -244,6 +267,14 @@ Laualamp,47.99`;
           "sool", "jahu", "mahl", "vesi", "küpsis", "kompvek", "puuvili", "köögivili", "apelsin"
         ]
       },
+      "Lemmikloomad": {
+        color: "cat-lemmik",
+        barColor: "bg-purple-500",
+        keywords: [
+          "kassitoit", "koeratoit", "kassi", "koera", "kass", "koer", "kassiliiv",
+          "lemmikloom", "lemmikloomatoit", "konserv kassile", "krõbinad"
+        ]
+      },
       "Hügieen ja kehahooldus": {
         color: "cat-hygieen",
         barColor: "bg-pink-500",
@@ -260,7 +291,7 @@ Laualamp,47.99`;
           "pesugeel", "pesupulber", "nõudepesumasina", "nõudepesu", "tualettpaber",
           "salvrätik", "kruus", "tass", "taldrik", "pannilabidas", "pann", "pott",
           "rätik", "köögirätik", "köögirätikute", "lõikelaud", "prügikott", "puhastusvahend",
-          "svamm", "lapp", "toataim", "pott", "vaas", "küünal", "pirn", "nagid", "kardin"
+          "svamm", "lapp", "toataim", "vaas", "küünal", "pirn", "nagid", "kardin"
         ]
       },
       "Tehnika ja elektroonika": {
@@ -281,6 +312,8 @@ Laualamp,47.99`;
 
     let items = [];
     let filterOver21Active = false;
+    let liveFileHandle = null;
+    let liveInterval = null;
 
     // Categorization logic
     function detectCategory(productName) {
@@ -320,11 +353,17 @@ Laualamp,47.99`;
         }
 
         if (!isNaN(price)) {
+          let cat = detectCategory(name);
+          if (parts.length >= 3) {
+            const manualCat = parts[2].trim().replace(/^["']|["']$/g, '');
+            if (CATEGORIES[manualCat]) cat = manualCat;
+          }
+
           parsed.push({
             id: 'item_' + Math.random().toString(36).substr(2, 9),
             name: name,
             price: price,
-            category: detectCategory(name)
+            category: cat
           });
         }
       }
@@ -339,12 +378,11 @@ Laualamp,47.99`;
       setTimeout(() => {
         toast.classList.remove('opacity-100');
         toast.classList.add('opacity-0');
-      }, 2500);
+      }, 2800);
     }
 
-    // Render summary and cards
+    // Render statistics & cards
     function render() {
-      // Calculate statistics
       const total = items.reduce((sum, i) => sum + i.price, 0);
       const count = items.length;
       const avg = count > 0 ? (total / count) : 0;
@@ -499,18 +537,91 @@ Laualamp,47.99`;
       showToast('Toode eemaldatud');
     };
 
-    // Events setup
-    document.addEventListener('DOMContentLoaded', () => {
-      // Load initial CSV
-      items = parseCSV(INITIAL_CSV_RAW);
-      render();
+    // Live Sync via File System Access API
+    async function initLiveSyncPicker() {
+      if ('showOpenFilePicker' in window) {
+        try {
+          const [handle] = await window.showOpenFilePicker({
+            types: [{
+              description: 'CSV failid',
+              accept: { 'text/csv': ['.csv'], 'text/plain': ['.csv', '.txt'] }
+            }],
+            multiple: false
+          });
+          liveFileHandle = handle;
+          startLivePolling();
+          showToast('✅ CSV fail ühendatud reaalajas jälgimiseks!');
+        } catch (err) {
+          if (err.name !== 'AbortError') {
+            console.error('Picker error', err);
+            document.getElementById('csvFileInput').click();
+          }
+        }
+      } else {
+        document.getElementById('csvFileInput').click();
+      }
+    }
 
-      // Search & Filters
+    async function checkFileUpdate() {
+      if (!liveFileHandle) return;
+      try {
+        const file = await liveFileHandle.getFile();
+        const text = await file.text();
+        if (text && text.trim() !== lastLoadedRawCSV.trim()) {
+          lastLoadedRawCSV = text;
+          items = parseCSV(text);
+          render();
+          showToast(`⚡ Tuvastati CSV faili muudatus! (${items.length} toodet)`);
+        }
+      } catch (e) {
+        console.warn('Live poll error', e);
+      }
+    }
+
+    function startLivePolling() {
+      if (liveInterval) clearInterval(liveInterval);
+      checkFileUpdate();
+      liveInterval = setInterval(checkFileUpdate, 1200);
+
+      document.getElementById('syncStateText').textContent = 'Reaalajas ühendatud';
+      document.getElementById('syncStateText').className = 'text-xs font-normal text-emerald-400 bg-emerald-950/80 border border-emerald-500/50 px-2 py-0.5 rounded-full';
+      document.getElementById('syncSubText').innerHTML = 'Jälgin faili <span class="font-mono text-emerald-300 font-semibold">' + (liveFileHandle ? liveFileHandle.name : 'tooted_ja_summad.csv') + '</span>. Iga kord, kui faili salvestad, uueneb tabel automaatselt!';
+    }
+
+    // Localhost automatic fetch sync
+    function setupLocalhostSync() {
+      if (window.location.protocol.startsWith('http')) {
+        async function fetchCheck() {
+          try {
+            const res = await fetch('./tooted_ja_summad.csv?t=' + Date.now(), { cache: 'no-store' });
+            if (res.ok) {
+              const text = await res.text();
+              if (text && text.trim() !== lastLoadedRawCSV.trim()) {
+                lastLoadedRawCSV = text;
+                items = parseCSV(text);
+                render();
+                showToast(`⚡ Fail uuendatud kettalt! (${items.length} toodet)`);
+              }
+            }
+          } catch(e) {}
+        }
+        setInterval(fetchCheck, 1500);
+        fetchCheck();
+      }
+    }
+
+    // Initial setup
+    document.addEventListener('DOMContentLoaded', () => {
+      items = parseCSV(lastLoadedRawCSV);
+      render();
+      setupLocalhostSync();
+
+      document.getElementById('connectLiveFileBtn').addEventListener('click', initLiveSyncPicker);
+
       document.getElementById('searchInput').addEventListener('input', render);
       document.getElementById('categoryFilter').addEventListener('change', render);
       document.getElementById('sortSelect').addEventListener('change', render);
 
-      // Toggle > 21€ quick filter
       const quick21 = document.getElementById('quickFilter21Btn');
       quick21.addEventListener('click', () => {
         filterOver21Active = !filterOver21Active;
@@ -524,7 +635,6 @@ Laualamp,47.99`;
         render();
       });
 
-      // View toggle
       const cardsBtn = document.getElementById('viewCardsBtn');
       const tableBtn = document.getElementById('viewTableBtn');
       const cardsView = document.getElementById('cardsView');
@@ -548,7 +658,6 @@ Laualamp,47.99`;
         cardsView.classList.add('hidden');
       });
 
-      // Add item modal toggle
       const addCard = document.getElementById('addFormCard');
       document.getElementById('toggleAddModalBtn').addEventListener('click', () => {
         addCard.classList.toggle('hidden');
@@ -560,7 +669,6 @@ Laualamp,47.99`;
         addCard.classList.add('hidden');
       });
 
-      // Add item submit
       document.getElementById('addItemForm').addEventListener('submit', (e) => {
         e.preventDefault();
         const nameInput = document.getElementById('newProductName');
@@ -580,11 +688,10 @@ Laualamp,47.99`;
           nameInput.value = '';
           priceInput.value = '';
           render();
-          showToast(`Lisatud: ${name} (${price.toFixed(2)} €) -> ${cat}`);
+          showToast(`Lisatud: ${name} (${price.toFixed(2)} €) -> kategooriasse ${cat}`);
         }
       });
 
-      // CSV File Input handler (allows updating whenever user modifies file)
       const fileInput = document.getElementById('csvFileInput');
       fileInput.addEventListener('change', (e) => {
         const file = e.target.files[0];
@@ -593,13 +700,13 @@ Laualamp,47.99`;
         const reader = new FileReader();
         reader.onload = function(evt) {
           try {
-            const parsed = parseCSV(evt.target.result);
+            const text = evt.target.result;
+            const parsed = parseCSV(text);
             if (parsed.length > 0) {
+              lastLoadedRawCSV = text;
               items = parsed;
               render();
               showToast(`Laaditud ${parsed.length} toodet failist!`);
-            } else {
-              alert('Failist ei leitud kehtivaid tooteridu.');
             }
           } catch (err) {
             alert('Viga CSV faili lugemisel: ' + err.message);
@@ -608,7 +715,6 @@ Laualamp,47.99`;
         reader.readAsText(file, 'UTF-8');
       });
 
-      // Export CSV
       document.getElementById('exportCsvBtn').addEventListener('click', () => {
         let csvContent = 'Toode,Summa (€),Kategooria\n';
         items.forEach(i => {
