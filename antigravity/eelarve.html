@@ -1,0 +1,632 @@
+<!DOCTYPE html>
+<html lang="et">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Eelarve ja Kulude Tabel</title>
+  <script src="https://www.gstatic.com/antigravity/web/dev/tailwindcss.min.js"></script>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --card-bg: #1e293b;
+      --card-border: #334155;
+      --text-main: #f8fafc;
+      --text-muted: #94a3b8;
+      --primary: #38bdf8;
+      --accent: #818cf8;
+      --success: #34d399;
+      --warning: #fbbf24;
+    }
+    body {
+      background-color: #0b1120;
+      color: var(--text-main);
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    }
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      padding: 0.15rem 0.5rem;
+      border-radius: 9999px;
+      font-size: 0.75rem;
+      font-weight: 500;
+    }
+    .cat-toit { background: rgba(52, 211, 153, 0.15); color: #34d399; border: 1px solid rgba(52, 211, 153, 0.3); }
+    .cat-kodu { background: rgba(56, 189, 248, 0.15); color: #38bdf8; border: 1px solid rgba(56, 189, 248, 0.3); }
+    .cat-hygieen { background: rgba(244, 114, 182, 0.15); color: #f472b6; border: 1px solid rgba(244, 114, 182, 0.3); }
+    .cat-tehnika { background: rgba(251, 191, 36, 0.15); color: #fbbf24; border: 1px solid rgba(251, 191, 36, 0.3); }
+    .cat-muu { background: rgba(148, 163, 184, 0.15); color: #94a3b8; border: 1px solid rgba(148, 163, 184, 0.3); }
+  </style>
+</head>
+<body class="p-4 sm:p-6 min-h-screen">
+  <div class="max-w-6xl mx-auto space-y-6">
+
+    <!-- Header -->
+    <header class="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-4 border-b border-slate-700">
+      <div>
+        <h1 class="text-2xl sm:text-3xl font-bold tracking-tight text-white flex items-center gap-2">
+          <span>📊</span> Eelarve ja Kulude Liigitaja
+        </h1>
+        <p class="text-sm text-slate-400 mt-1">
+          Sorteerib tooted failist <span class="font-mono text-sky-400">tooted_ja_summad.csv</span> automaatselt kategooriatesse
+        </p>
+      </div>
+
+      <!-- Action buttons -->
+      <div class="flex flex-wrap items-center gap-2">
+        <label class="cursor-pointer bg-slate-800 hover:bg-slate-700 text-sky-400 border border-slate-600 px-3 py-2 rounded-lg text-sm font-medium transition flex items-center gap-2 shadow-sm">
+          <span>📁</span> Laadi uus .csv
+          <input type="file" id="csvFileInput" accept=".csv" class="hidden">
+        </label>
+        <button id="exportCsvBtn" class="bg-slate-800 hover:bg-slate-700 text-emerald-400 border border-slate-600 px-3 py-2 rounded-lg text-sm font-medium transition flex items-center gap-2 shadow-sm">
+          <span>💾</span> Salvesta .csv
+        </button>
+        <button id="toggleAddModalBtn" class="bg-sky-600 hover:bg-sky-500 text-white px-3 py-2 rounded-lg text-sm font-medium transition flex items-center gap-2 shadow-sm">
+          <span>➕</span> Lisa toode
+        </button>
+      </div>
+    </header>
+
+    <!-- Quick Add Form (Collapsible) -->
+    <div id="addFormCard" class="hidden bg-slate-800/80 border border-sky-500/40 p-4 rounded-xl shadow-lg transition-all">
+      <h3 class="text-sm font-semibold text-sky-300 mb-3 flex items-center gap-2">
+        <span>✨</span> Lisa tabelisse uus toode (automaatne kategooria tuvastus)
+      </h3>
+      <form id="addItemForm" class="grid grid-cols-1 sm:grid-cols-12 gap-3 items-end">
+        <div class="sm:col-span-6">
+          <label class="block text-xs text-slate-300 mb-1">Toote nimetus</label>
+          <input type="text" id="newProductName" placeholder="nt. Apelsinimahl 1l või Tolmuimeja" required
+            class="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-sky-500">
+        </div>
+        <div class="sm:col-span-3">
+          <label class="block text-xs text-slate-300 mb-1">Summa (€)</label>
+          <input type="number" id="newProductPrice" step="0.01" min="0.01" placeholder="nt. 2.49" required
+            class="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-sky-500">
+        </div>
+        <div class="sm:col-span-3 flex gap-2">
+          <button type="submit" class="flex-1 bg-emerald-600 hover:bg-emerald-500 text-white font-medium py-2 px-3 rounded-lg text-sm transition">
+            Lisa
+          </button>
+          <button type="button" id="closeAddFormBtn" class="bg-slate-700 hover:bg-slate-600 text-slate-300 py-2 px-3 rounded-lg text-sm transition">
+            Sulge
+          </button>
+        </div>
+      </form>
+    </div>
+
+    <!-- Stats Summary Cards -->
+    <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+      <div class="bg-slate-800/60 border border-slate-700/80 p-4 rounded-xl">
+        <span class="text-xs text-slate-400 font-medium">Kogusumma</span>
+        <div class="text-2xl font-bold text-white mt-1" id="totalSum">0.00 €</div>
+        <div class="text-xs text-slate-500 mt-1" id="totalItemsCount">0 toodet</div>
+      </div>
+      <div class="bg-slate-800/60 border border-slate-700/80 p-4 rounded-xl">
+        <span class="text-xs text-slate-400 font-medium">Keskmine toote hind</span>
+        <div class="text-2xl font-bold text-sky-400 mt-1" id="avgPrice">0.00 €</div>
+        <div class="text-xs text-slate-500 mt-1">ostukorvi keskmine</div>
+      </div>
+      <div class="bg-slate-800/60 border border-slate-700/80 p-4 rounded-xl">
+        <span class="text-xs text-slate-400 font-medium">Kalleim toode</span>
+        <div class="text-xl font-bold text-amber-400 mt-1 truncate" id="maxProduct">-</div>
+        <div class="text-xs text-slate-500 mt-1" id="maxProductPrice">0.00 €</div>
+      </div>
+      <div class="bg-slate-800/60 border border-slate-700/80 p-4 rounded-xl">
+        <span class="text-xs text-slate-400 font-medium">Tooted üle 21 €</span>
+        <div class="text-2xl font-bold text-rose-400 mt-1" id="over21Count">0 tk</div>
+        <div class="text-xs text-slate-500 mt-1" id="over21Sum">0.00 € kokku</div>
+      </div>
+    </div>
+
+    <!-- Category Breakdown Bars -->
+    <div class="bg-slate-800/60 border border-slate-700/80 p-4 sm:p-5 rounded-xl space-y-4">
+      <div class="flex items-center justify-between">
+        <h2 class="text-sm font-semibold uppercase tracking-wider text-slate-300">Kategooriate jaotus & Eelarve osakaal</h2>
+        <span class="text-xs text-slate-400" id="catCountStatus">4 kategooriat</span>
+      </div>
+      <div id="categoryProgressList" class="grid grid-cols-1 md:grid-cols-2 gap-3">
+        <!-- Injected via JS -->
+      </div>
+    </div>
+
+    <!-- Filter & Sort Toolbar -->
+    <div class="bg-slate-800/60 border border-slate-700/80 p-4 rounded-xl flex flex-col md:flex-row gap-3 items-stretch md:items-center justify-between">
+      <div class="flex flex-1 flex-col sm:flex-row gap-2">
+        <div class="relative flex-1">
+          <input type="text" id="searchInput" placeholder="Otsi toodet (nt. piim, lamp)..."
+            class="w-full bg-slate-900 border border-slate-700 rounded-lg pl-9 pr-3 py-2 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-sky-500">
+          <span class="absolute left-3 top-2.5 text-slate-500 text-sm">🔍</span>
+        </div>
+        <select id="categoryFilter" class="bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-sm text-slate-200 focus:outline-none focus:border-sky-500">
+          <option value="all">Kõik kategooriad</option>
+          <option value="Toidukaubad">Toidukaubad</option>
+          <option value="Kodu ja majapidamine">Kodu ja majapidamine</option>
+          <option value="Hügieen ja kehahooldus">Hügieen ja kehahooldus</option>
+          <option value="Tehnika ja elektroonika">Tehnika ja elektroonika</option>
+          <option value="Muu">Muu</option>
+        </select>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-2">
+        <button id="quickFilter21Btn" class="bg-slate-900 hover:bg-slate-700 border border-slate-700 px-3 py-2 rounded-lg text-xs font-medium text-amber-400 transition">
+          ⚡ Ainult > 21 €
+        </button>
+        <select id="sortSelect" class="bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-sm text-slate-200 focus:outline-none focus:border-sky-500">
+          <option value="price-desc">Hind: kallimad enne</option>
+          <option value="price-asc">Hind: odavamad enne</option>
+          <option value="name-asc">Nimi: A - Z</option>
+          <option value="cat-asc">Kategooria järgi</option>
+        </select>
+        <div class="flex bg-slate-900 rounded-lg p-0.5 border border-slate-700">
+          <button id="viewCardsBtn" class="px-2.5 py-1.5 rounded text-xs font-medium bg-sky-600 text-white transition">Kaardid</button>
+          <button id="viewTableBtn" class="px-2.5 py-1.5 rounded text-xs font-medium text-slate-400 hover:text-white transition">Tabel</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Product Views Container -->
+    <div id="cardsView" class="space-y-6">
+      <!-- Injected by JS grouped by category -->
+    </div>
+
+    <div id="tableView" class="hidden bg-slate-800/60 border border-slate-700/80 rounded-xl overflow-x-auto">
+      <table class="w-full text-left text-sm text-slate-300">
+        <thead class="bg-slate-900/80 text-xs uppercase text-slate-400 border-b border-slate-700">
+          <tr>
+            <th class="px-4 py-3">#</th>
+            <th class="px-4 py-3">Toode</th>
+            <th class="px-4 py-3">Kategooria</th>
+            <th class="px-4 py-3 text-right">Summa (€)</th>
+            <th class="px-4 py-3 text-center">Tegevused</th>
+          </tr>
+        </thead>
+        <tbody id="tableBody" class="divide-y divide-slate-700/60 font-normal">
+          <!-- Rows injected via JS -->
+        </tbody>
+      </table>
+    </div>
+
+    <!-- Notification Toast -->
+    <div id="toast" class="fixed bottom-5 right-5 bg-slate-800 border border-sky-500 text-sky-200 px-4 py-2.5 rounded-lg shadow-xl text-sm transition-opacity duration-300 opacity-0 pointer-events-none">
+      Teavitus
+    </div>
+  </div>
+
+  <script>
+    // Initial 35 items from tooted_ja_summad.csv
+    const INITIAL_CSV_RAW = `Toode,Summa (€)
+Piim (1 l),1.19
+Rukkileib,1.45
+Või (200 g),2.29
+Munad (10 tk),2.49
+Juust Gouda (500 g),4.89
+Kohvioad (1 kg),14.99
+Oliiviõli (500 ml),7.49
+Šokolaad (100 g),1.89
+Kanasisefilee (500 g),4.99
+Lõhefilee (400 g),8.90
+Banaanid (1 kg),1.39
+Õunad (1 kg),1.99
+Kartul (2 kg),1.69
+Porgand (1 kg),1.09
+Mesi (500 g),5.50
+Must tee (20 pk),2.19
+Spagetid (500 g),1.35
+Tomatikaste (400 g),1.79
+Pesugeel (1.5 l),11.99
+Nõudepesumasina tabletid (50 tk),13.49
+Tualettpaber (8 rulli),3.99
+Hambapasta,2.89
+Šampoon (250 ml),4.29
+Dušigeel (250 ml),3.19
+Kätekreem (100 ml),3.79
+Kruus,6.50
+Pannilabidas,4.90
+Köögirätikute komplekt,8.99
+Lõikelaud (puidust),16.50
+Veekeetja,24.90
+Mälupulk (64 GB),9.99
+Juhtmevaba hiir,18.90
+Kõrvaklapid,29.90
+Toataim (potis),12.00
+Laualamp,47.99`;
+
+    // Smart categorization rules with Estonian keyword matching
+    const CATEGORIES = {
+      "Toidukaubad": {
+        color: "cat-toit",
+        barColor: "bg-emerald-500",
+        keywords: [
+          "piim", "leib", "sai", "või", "muna", "munad", "juust", "kohv", "kohvioad",
+          "õli", "oliiviõli", "šokolaad", "kana", "kanasisefilee", "filee", "lõhe", "lõhefilee",
+          "kala", "liha", "hakkliha", "banaan", "banaanid", "õun", "õunad", "kartul",
+          "porgand", "mesi", "tee", "spagetid", "pasta", "makaron", "kaste", "tomat",
+          "tomatikaste", "jogurt", "kohupiim", "sink", "vorst", "riis", "tatar", "suhkur",
+          "sool", "jahu", "mahl", "vesi", "küpsis", "kompvek", "puuvili", "köögivili", "apelsin"
+        ]
+      },
+      "Hügieen ja kehahooldus": {
+        color: "cat-hygieen",
+        barColor: "bg-pink-500",
+        keywords: [
+          "hambapasta", "hambahari", "šampoon", "dušigeel", "seep", "kreem", "kätekreem",
+          "näokreem", "deodorant", "palsam", "habemeajamis", "vatipadjad", "hügieen",
+          "ihupiim", "huulepulk", "kehakreem", "parfüüm", "lõhnavesi", "losjoon"
+        ]
+      },
+      "Kodu ja majapidamine": {
+        color: "cat-kodu",
+        barColor: "bg-sky-500",
+        keywords: [
+          "pesugeel", "pesupulber", "nõudepesumasina", "nõudepesu", "tualettpaber",
+          "salvrätik", "kruus", "tass", "taldrik", "pannilabidas", "pann", "pott",
+          "rätik", "köögirätik", "köögirätikute", "lõikelaud", "prügikott", "puhastusvahend",
+          "svamm", "lapp", "toataim", "pott", "vaas", "küünal", "pirn", "nagid", "kardin"
+        ]
+      },
+      "Tehnika ja elektroonika": {
+        color: "cat-tehnika",
+        barColor: "bg-amber-500",
+        keywords: [
+          "veekeetja", "mälupulk", "hiir", "kõrvaklapid", "lamp", "laualamp", "röster",
+          "mikser", "blender", "laadija", "kaabel", "patarei", "akupank", "adapter",
+          "kell", "kõlar", "klaviatuur", "mälukaart", "monitor", "tolmuimeja"
+        ]
+      },
+      "Muu": {
+        color: "cat-muu",
+        barColor: "bg-slate-500",
+        keywords: []
+      }
+    };
+
+    let items = [];
+    let filterOver21Active = false;
+
+    // Categorization logic
+    function detectCategory(productName) {
+      const lower = productName.toLowerCase();
+      for (const [catName, config] of Object.entries(CATEGORIES)) {
+        if (catName === "Muu") continue;
+        for (const kw of config.keywords) {
+          if (lower.includes(kw)) {
+            return catName;
+          }
+        }
+      }
+      return "Muu";
+    }
+
+    // CSV Parser
+    function parseCSV(text) {
+      const lines = text.trim().split(/\r?\n/);
+      const parsed = [];
+      let isFirst = true;
+
+      for (let line of lines) {
+        line = line.trim();
+        if (!line) continue;
+        
+        // Split by comma or semicolon
+        const parts = line.includes(';') ? line.split(';') : line.split(',');
+        if (parts.length < 2) continue;
+
+        const name = parts[0].trim().replace(/^["']|["']$/g, '');
+        const priceStr = parts[1].trim().replace(/^["']|["']$/g, '').replace('€', '').trim();
+        const price = parseFloat(priceStr.replace(',', '.'));
+
+        if (isFirst && isNaN(price)) {
+          isFirst = false; // skip header
+          continue;
+        }
+
+        if (!isNaN(price)) {
+          parsed.push({
+            id: 'item_' + Math.random().toString(36).substr(2, 9),
+            name: name,
+            price: price,
+            category: detectCategory(name)
+          });
+        }
+      }
+      return parsed;
+    }
+
+    function showToast(msg) {
+      const toast = document.getElementById('toast');
+      toast.textContent = msg;
+      toast.classList.remove('opacity-0');
+      toast.classList.add('opacity-100');
+      setTimeout(() => {
+        toast.classList.remove('opacity-100');
+        toast.classList.add('opacity-0');
+      }, 2500);
+    }
+
+    // Render summary and cards
+    function render() {
+      // Calculate statistics
+      const total = items.reduce((sum, i) => sum + i.price, 0);
+      const count = items.length;
+      const avg = count > 0 ? (total / count) : 0;
+      
+      const over21 = items.filter(i => i.price > 21);
+      const over21Sum = over21.reduce((sum, i) => sum + i.price, 0);
+
+      let maxItem = null;
+      if (items.length > 0) {
+        maxItem = [...items].sort((a, b) => b.price - a.price)[0];
+      }
+
+      document.getElementById('totalSum').textContent = total.toFixed(2) + ' €';
+      document.getElementById('totalItemsCount').textContent = `${count} toodet`;
+      document.getElementById('avgPrice').textContent = avg.toFixed(2) + ' €';
+
+      if (maxItem) {
+        document.getElementById('maxProduct').textContent = maxItem.name;
+        document.getElementById('maxProductPrice').textContent = maxItem.price.toFixed(2) + ' €';
+      } else {
+        document.getElementById('maxProduct').textContent = '-';
+        document.getElementById('maxProductPrice').textContent = '0.00 €';
+      }
+
+      document.getElementById('over21Count').textContent = `${over21.length} tk`;
+      document.getElementById('over21Sum').textContent = `${over21Sum.toFixed(2)} € kokku`;
+
+      // Render category progress bars
+      const catTotals = {};
+      Object.keys(CATEGORIES).forEach(c => catTotals[c] = { sum: 0, count: 0 });
+      items.forEach(item => {
+        if (!catTotals[item.category]) {
+          catTotals[item.category] = { sum: 0, count: 0 };
+        }
+        catTotals[item.category].sum += item.price;
+        catTotals[item.category].count += 1;
+      });
+
+      const catProgressList = document.getElementById('categoryProgressList');
+      catProgressList.innerHTML = Object.entries(catTotals).map(([cat, data]) => {
+        const pct = total > 0 ? ((data.sum / total) * 100).toFixed(1) : 0;
+        const conf = CATEGORIES[cat] || CATEGORIES["Muu"];
+        return `
+          <div class="bg-slate-900/70 border border-slate-700/60 p-3 rounded-lg">
+            <div class="flex justify-between items-center text-xs mb-1.5">
+              <span class="font-medium text-slate-200 flex items-center gap-1.5">
+                <span class="w-2.5 h-2.5 rounded-full ${conf.barColor}"></span>
+                ${cat}
+                <span class="text-slate-500 font-mono">(${data.count} tk)</span>
+              </span>
+              <span class="font-mono font-semibold text-slate-200">${data.sum.toFixed(2)} € <span class="text-slate-500 font-normal">(${pct}%)</span></span>
+            </div>
+            <div class="w-full bg-slate-800 rounded-full h-2 overflow-hidden">
+              <div class="${conf.barColor} h-2 rounded-full transition-all duration-500" style="width: ${pct}%"></div>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      // Filter and sort for view
+      const searchQuery = document.getElementById('searchInput').value.toLowerCase().trim();
+      const catFilter = document.getElementById('categoryFilter').value;
+      const sortMode = document.getElementById('sortSelect').value;
+
+      let filtered = items.filter(item => {
+        if (searchQuery && !item.name.toLowerCase().includes(searchQuery)) return false;
+        if (catFilter !== 'all' && item.category !== catFilter) return false;
+        if (filterOver21Active && item.price <= 21) return false;
+        return true;
+      });
+
+      // Sorting
+      if (sortMode === 'price-desc') filtered.sort((a, b) => b.price - a.price);
+      else if (sortMode === 'price-asc') filtered.sort((a, b) => a.price - b.price);
+      else if (sortMode === 'name-asc') filtered.sort((a, b) => a.name.localeCompare(b.name, 'et'));
+      else if (sortMode === 'cat-asc') filtered.sort((a, b) => a.category.localeCompare(b.category, 'et'));
+
+      // Render Cards (grouped by category)
+      const cardsContainer = document.getElementById('cardsView');
+      const grouped = {};
+      Object.keys(CATEGORIES).forEach(c => grouped[c] = []);
+      filtered.forEach(item => {
+        if (!grouped[item.category]) grouped[item.category] = [];
+        grouped[item.category].push(item);
+      });
+
+      cardsContainer.innerHTML = Object.entries(grouped)
+        .filter(([_, groupItems]) => groupItems.length > 0)
+        .map(([cat, groupItems]) => {
+          const groupSum = groupItems.reduce((acc, i) => acc + i.price, 0);
+          const conf = CATEGORIES[cat] || CATEGORIES["Muu"];
+          return `
+            <div class="bg-slate-800/60 border border-slate-700/80 rounded-xl overflow-hidden shadow-sm">
+              <div class="bg-slate-900/70 px-4 py-3 border-b border-slate-700 flex justify-between items-center">
+                <div class="flex items-center gap-2">
+                  <span class="badge ${conf.color}">${cat}</span>
+                  <span class="text-xs text-slate-400 font-mono">${groupItems.length} toodet</span>
+                </div>
+                <div class="text-sm font-mono font-semibold text-sky-400">
+                  ${groupSum.toFixed(2)} €
+                </div>
+              </div>
+              <div class="divide-y divide-slate-700/40">
+                ${groupItems.map(item => `
+                  <div class="px-4 py-2.5 flex items-center justify-between hover:bg-slate-700/30 transition">
+                    <div class="flex items-center gap-2">
+                      <span class="text-sm text-slate-200">${item.name}</span>
+                      ${item.price > 21 ? '<span class="text-[10px] bg-amber-500/20 text-amber-300 px-1.5 py-0.5 rounded border border-amber-500/30">&gt;21€</span>' : ''}
+                    </div>
+                    <div class="flex items-center gap-3">
+                      <span class="font-mono text-sm font-medium ${item.price > 21 ? 'text-amber-400 font-bold' : 'text-slate-300'}">
+                        ${item.price.toFixed(2)} €
+                      </span>
+                      <button onclick="deleteItem('${item.id}')" title="Kustuta toode" class="text-slate-500 hover:text-rose-400 text-xs px-1">✕</button>
+                    </div>
+                  </div>
+                `).join('')}
+              </div>
+            </div>
+          `;
+        }).join('') || '<div class="text-center py-10 text-slate-500 text-sm">Ühtegi toodet ei leitud antud filtritega.</div>';
+
+      // Render Table View
+      const tableBody = document.getElementById('tableBody');
+      tableBody.innerHTML = filtered.map((item, idx) => {
+        const conf = CATEGORIES[item.category] || CATEGORIES["Muu"];
+        return `
+          <tr class="hover:bg-slate-700/30 transition">
+            <td class="px-4 py-2.5 text-slate-500 text-xs font-mono">${idx + 1}</td>
+            <td class="px-4 py-2.5 font-medium text-slate-200">
+              ${item.name}
+              ${item.price > 21 ? '<span class="ml-1.5 text-[10px] bg-amber-500/20 text-amber-300 px-1.5 py-0.5 rounded border border-amber-500/30">&gt;21€</span>' : ''}
+            </td>
+            <td class="px-4 py-2.5">
+              <span class="badge ${conf.color}">${item.category}</span>
+            </td>
+            <td class="px-4 py-2.5 text-right font-mono font-medium ${item.price > 21 ? 'text-amber-400 font-bold' : 'text-slate-200'}">
+              ${item.price.toFixed(2)} €
+            </td>
+            <td class="px-4 py-2.5 text-center">
+              <button onclick="deleteItem('${item.id}')" class="text-slate-500 hover:text-rose-400 text-xs font-medium px-2 py-1 rounded bg-slate-900 border border-slate-700 transition">Kustuta</button>
+            </td>
+          </tr>
+        `;
+      }).join('') || '<tr><td colspan="5" class="text-center py-8 text-slate-500">Ühtegi toodet ei leitud.</td></tr>';
+    }
+
+    // Delete item
+    window.deleteItem = function(id) {
+      items = items.filter(i => i.id !== id);
+      render();
+      showToast('Toode eemaldatud');
+    };
+
+    // Events setup
+    document.addEventListener('DOMContentLoaded', () => {
+      // Load initial CSV
+      items = parseCSV(INITIAL_CSV_RAW);
+      render();
+
+      // Search & Filters
+      document.getElementById('searchInput').addEventListener('input', render);
+      document.getElementById('categoryFilter').addEventListener('change', render);
+      document.getElementById('sortSelect').addEventListener('change', render);
+
+      // Toggle > 21€ quick filter
+      const quick21 = document.getElementById('quickFilter21Btn');
+      quick21.addEventListener('click', () => {
+        filterOver21Active = !filterOver21Active;
+        if (filterOver21Active) {
+          quick21.classList.add('bg-amber-500/20', 'border-amber-400');
+          quick21.textContent = '⚡ Filtreeritud: > 21 € (aktiivne)';
+        } else {
+          quick21.classList.remove('bg-amber-500/20', 'border-amber-400');
+          quick21.textContent = '⚡ Ainult > 21 €';
+        }
+        render();
+      });
+
+      // View toggle
+      const cardsBtn = document.getElementById('viewCardsBtn');
+      const tableBtn = document.getElementById('viewTableBtn');
+      const cardsView = document.getElementById('cardsView');
+      const tableView = document.getElementById('tableView');
+
+      cardsBtn.addEventListener('click', () => {
+        cardsBtn.classList.replace('text-slate-400', 'text-white');
+        cardsBtn.classList.add('bg-sky-600');
+        tableBtn.classList.replace('text-white', 'text-slate-400');
+        tableBtn.classList.remove('bg-sky-600');
+        cardsView.classList.remove('hidden');
+        tableView.classList.add('hidden');
+      });
+
+      tableBtn.addEventListener('click', () => {
+        tableBtn.classList.replace('text-slate-400', 'text-white');
+        tableBtn.classList.add('bg-sky-600');
+        cardsBtn.classList.replace('text-white', 'text-slate-400');
+        cardsBtn.classList.remove('bg-sky-600');
+        tableView.classList.remove('hidden');
+        cardsView.classList.add('hidden');
+      });
+
+      // Add item modal toggle
+      const addCard = document.getElementById('addFormCard');
+      document.getElementById('toggleAddModalBtn').addEventListener('click', () => {
+        addCard.classList.toggle('hidden');
+        if (!addCard.classList.contains('hidden')) {
+          document.getElementById('newProductName').focus();
+        }
+      });
+      document.getElementById('closeAddFormBtn').addEventListener('click', () => {
+        addCard.classList.add('hidden');
+      });
+
+      // Add item submit
+      document.getElementById('addItemForm').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const nameInput = document.getElementById('newProductName');
+        const priceInput = document.getElementById('newProductPrice');
+
+        const name = nameInput.value.trim();
+        const price = parseFloat(priceInput.value);
+
+        if (name && !isNaN(price)) {
+          const cat = detectCategory(name);
+          items.push({
+            id: 'item_' + Math.random().toString(36).substr(2, 9),
+            name: name,
+            price: price,
+            category: cat
+          });
+          nameInput.value = '';
+          priceInput.value = '';
+          render();
+          showToast(`Lisatud: ${name} (${price.toFixed(2)} €) -> ${cat}`);
+        }
+      });
+
+      // CSV File Input handler (allows updating whenever user modifies file)
+      const fileInput = document.getElementById('csvFileInput');
+      fileInput.addEventListener('change', (e) => {
+        const file = e.target.files[0];
+        if (!file) return;
+
+        const reader = new FileReader();
+        reader.onload = function(evt) {
+          try {
+            const parsed = parseCSV(evt.target.result);
+            if (parsed.length > 0) {
+              items = parsed;
+              render();
+              showToast(`Laaditud ${parsed.length} toodet failist!`);
+            } else {
+              alert('Failist ei leitud kehtivaid tooteridu.');
+            }
+          } catch (err) {
+            alert('Viga CSV faili lugemisel: ' + err.message);
+          }
+        };
+        reader.readAsText(file, 'UTF-8');
+      });
+
+      // Export CSV
+      document.getElementById('exportCsvBtn').addEventListener('click', () => {
+        let csvContent = 'Toode,Summa (€),Kategooria\n';
+        items.forEach(i => {
+          const safeName = i.name.includes(',') ? `"${i.name}"` : i.name;
+          csvContent += `${safeName},${i.price.toFixed(2)},${i.category}\n`;
+        });
+
+        const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement('a');
+        link.setAttribute('href', url);
+        link.setAttribute('download', 'tooted_ja_summad_kategooriatega.csv');
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+        showToast('CSV fail eksporditud!');
+      });
+    });
+  </script>
+</body>
+</html>
