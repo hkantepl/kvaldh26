@@ -1,0 +1,1587 @@
+<!DOCTYPE html>
+<html lang="et">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Eesti keele õppijate korpuse andmeuurija (koguarvu ja ristfiltri loenduritega)</title>
+  <style>
+    :root {
+      --bg: #f1f5f9;
+      --surface: #ffffff;
+      --surface-alt: #f8fafc;
+      --border: #e2e8f0;
+      --border-strong: #cbd5e1;
+      --text: #0f172a;
+      --text-mid: #475569;
+      --text-light: #64748b;
+      --primary: #2563eb;
+      --primary-soft: #eff6ff;
+      --teal: #0d9488;
+      --amber: #d97706;
+      --indigo: #4f46e5;
+      --cyan: #0891b2;
+      --emerald: #059669;
+      --red: #dc2626;
+      --radius: 12px;
+      --shadow: 0 1px 3px rgba(15, 23, 42, 0.06), 0 1px 2px rgba(15, 23, 42, 0.04);
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+    }
+
+    header {
+      background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);
+      color: #ffffff;
+      padding: 24px 32px;
+      border-bottom: 1px solid #334155;
+    }
+
+    .header-inner {
+      max-width: 1440px;
+      margin: 0 auto;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 16px;
+    }
+
+    header h1 {
+      margin: 0 0 4px 0;
+      font-size: 1.5rem;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+    }
+
+    header p {
+      margin: 0;
+      font-size: 0.9rem;
+      color: #cbd5e1;
+    }
+
+    .header-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 8px 14px;
+      border-radius: 8px;
+      border: 1px solid var(--border-strong);
+      background: var(--surface);
+      color: var(--text);
+      font-size: 0.85rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    .btn:hover { background: #f8fafc; border-color: #94a3b8; }
+    .btn-primary { background: var(--primary); border-color: var(--primary); color: #ffffff; }
+    .btn-primary:hover { background: #1d4ed8; border-color: #1d4ed8; }
+    .btn-dark { background: rgba(255,255,255,0.1); border-color: rgba(255,255,255,0.25); color: #ffffff; }
+    .btn-dark:hover { background: rgba(255,255,255,0.18); }
+    .btn-sm { padding: 4px 10px; font-size: 0.78rem; border-radius: 6px; }
+
+    .container {
+      max-width: 1440px;
+      margin: 24px auto;
+      padding: 0 24px 48px;
+      display: grid;
+      grid-template-columns: 330px 1fr;
+      gap: 22px;
+      align-items: start;
+    }
+
+    @media (max-width: 1060px) {
+      .container { grid-template-columns: 1fr; }
+    }
+
+    .sidebar {
+      position: sticky;
+      top: 18px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 18px;
+      box-shadow: var(--shadow);
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+      max-height: calc(100vh - 36px);
+      overflow-y: auto;
+    }
+
+    @media (max-width: 1060px) {
+      .sidebar { position: static; max-height: none; }
+    }
+
+    .filter-block {
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 14px;
+    }
+    .filter-block:last-child { border-bottom: none; padding-bottom: 0; }
+
+    .filter-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 8px;
+    }
+
+    .filter-title {
+      font-size: 0.9rem;
+      font-weight: 700;
+      color: var(--text);
+    }
+
+    .filter-links {
+      display: flex;
+      gap: 8px;
+      font-size: 0.75rem;
+    }
+    .filter-links button {
+      background: none;
+      border: none;
+      padding: 0;
+      color: var(--primary);
+      cursor: pointer;
+      font-weight: 600;
+    }
+    .filter-links button:hover { text-decoration: underline; }
+
+    .chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 5px 10px;
+      border-radius: 999px;
+      border: 1px solid var(--border-strong);
+      background: var(--surface-alt);
+      color: var(--text-mid);
+      font-size: 0.8rem;
+      font-weight: 500;
+      cursor: pointer;
+      user-select: none;
+      transition: all 0.12s ease;
+    }
+    .chip:hover { border-color: var(--primary); color: var(--text); }
+    .chip.active {
+      background: var(--primary-soft);
+      border-color: var(--primary);
+      color: #1e40af;
+      font-weight: 600;
+    }
+    .chip .cnt {
+      display: inline-flex;
+      align-items: center;
+      gap: 2px;
+      font-size: 0.72rem;
+      font-variant-numeric: tabular-nums;
+      background: rgba(15, 23, 42, 0.06);
+      padding: 1px 6px;
+      border-radius: 999px;
+    }
+    .chip.active .cnt {
+      background: rgba(37, 99, 235, 0.14);
+    }
+    .chip .cnt-match {
+      font-weight: 700;
+      color: var(--text);
+    }
+    .chip.active .cnt-match {
+      color: #1e3a8a;
+    }
+    .chip .cnt-sep, .chip .cnt-tot {
+      color: var(--text-light);
+      font-weight: 500;
+    }
+    .chip.zero-match {
+      opacity: 0.58;
+      border-style: dashed;
+    }
+    .chip.zero-match .cnt-match {
+      color: #b91c1c;
+    }
+    .cnt-legend {
+      font-size: 0.76rem;
+      color: var(--text-mid);
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px 10px;
+      margin-top: 8px;
+      line-height: 1.4;
+    }
+
+    .toggle-row {
+      display: flex;
+      align-items: flex-start;
+      gap: 8px;
+      font-size: 0.82rem;
+      color: var(--text-mid);
+      margin-top: 8px;
+      cursor: pointer;
+    }
+    .toggle-row input { margin-top: 3px; cursor: pointer; accent-color: var(--primary); }
+
+    .seg-control {
+      display: inline-flex;
+      background: var(--bg);
+      padding: 3px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      margin-bottom: 8px;
+    }
+    .seg-control button {
+      border: none;
+      background: transparent;
+      padding: 5px 10px;
+      font-size: 0.78rem;
+      font-weight: 600;
+      color: var(--text-mid);
+      border-radius: 6px;
+      cursor: pointer;
+    }
+    .seg-control button.active {
+      background: var(--surface);
+      color: var(--text);
+      box-shadow: 0 1px 2px rgba(0,0,0,0.08);
+    }
+
+    .main {
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+      min-width: 0;
+    }
+
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 14px;
+    }
+
+    .kpi-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px 18px;
+      box-shadow: var(--shadow);
+    }
+    .kpi-label { font-size: 0.78rem; font-weight: 600; color: var(--text-light); text-transform: uppercase; letter-spacing: 0.03em; }
+    .kpi-val { font-size: 1.55rem; font-weight: 700; color: var(--text); margin: 4px 0 2px; }
+    .kpi-sub { font-size: 0.8rem; color: var(--text-mid); }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 20px;
+      box-shadow: var(--shadow);
+    }
+
+    .card-head {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 12px;
+      margin-bottom: 14px;
+    }
+    .card-title { font-size: 1.05rem; font-weight: 700; margin: 0; }
+    .card-sub { font-size: 0.84rem; color: var(--text-mid); margin: 3px 0 0; }
+
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(270px, 1fr));
+      gap: 14px;
+    }
+
+    .stat-box {
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 14px 16px;
+    }
+    .stat-box h4 { margin: 0 0 8px 0; font-size: 0.9rem; color: var(--text); }
+    .stat-row { display: flex; justify-content: space-between; font-size: 0.83rem; padding: 3px 0; border-bottom: 1px dashed #e2e8f0; }
+    .stat-row:last-child { border-bottom: none; }
+    .stat-row span:first-child { color: var(--text-mid); }
+    .stat-row span:last-child { font-weight: 600; color: var(--text); font-variant-numeric: tabular-nums; }
+
+    .charts-2col {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(460px, 1fr));
+      gap: 20px;
+    }
+    @media (max-width: 600px) {
+      .charts-2col { grid-template-columns: 1fr; }
+    }
+
+    .svg-wrap {
+      width: 100%;
+      overflow-x: auto;
+    }
+    .svg-wrap svg {
+      display: block;
+      width: 100%;
+      height: auto;
+    }
+
+    .table-wrap {
+      overflow-x: auto;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.83rem;
+      font-variant-numeric: tabular-nums;
+    }
+    th, td {
+      padding: 8px 10px;
+      border-bottom: 1px solid var(--border);
+      border-right: 1px solid var(--border);
+      text-align: right;
+      white-space: nowrap;
+    }
+    th:first-child, td:first-child { text-align: left; font-weight: 600; position: sticky; left: 0; background: var(--surface); }
+    th { background: var(--surface-alt); font-weight: 700; color: var(--text); }
+    tr:last-child td { border-bottom: none; font-weight: 700; background: var(--surface-alt); }
+    th:last-child, td:last-child { border-right: none; }
+
+    .notice {
+      padding: 12px 14px;
+      border-radius: 8px;
+      background: #fffbeb;
+      border: 1px solid #fde68a;
+      color: #92400e;
+      font-size: 0.84rem;
+    }
+
+    .tooltip {
+      position: fixed;
+      pointer-events: none;
+      background: rgba(15, 23, 42, 0.94);
+      color: #ffffff;
+      padding: 8px 11px;
+      border-radius: 8px;
+      font-size: 0.78rem;
+      line-height: 1.4;
+      box-shadow: 0 8px 20px rgba(15, 23, 42, 0.25);
+      z-index: 9999;
+      display: none;
+      max-width: 280px;
+    }
+
+    .legend-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 14px;
+      font-size: 0.8rem;
+      color: var(--text-mid);
+      align-items: center;
+    }
+    .legend-item { display: inline-flex; align-items: center; gap: 6px; }
+    .legend-swatch { width: 12px; height: 12px; border-radius: 3px; display: inline-block; }
+
+    .empty-state {
+      text-align: center;
+      padding: 40px 20px;
+      color: var(--text-mid);
+      font-size: 0.95rem;
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <div class="header-inner">
+    <div>
+      <h1>Eesti keele õppijate korpuse andmeuurija (loenduritega)</h1>
+      <p>Interaktiivne analüüs ja joonised tunnuste <strong>vanus</strong>, <strong>tekstitüüp</strong> ja <strong>keeletase</strong> põhjal (<code>dokmeta.txt</code>, N = <span id="hdrTotal">12 724</span>)</p>
+    </div>
+    <div class="header-actions">
+      <label class="btn btn-dark" title="Soovi korral saad laadida uuendatud dokmeta.txt faili">
+        Laadi oma dokmeta.txt
+        <input type="file" id="fileInput" accept=".txt,.csv" style="display:none" />
+      </label>
+      <button class="btn btn-dark" id="btnReset">Taasta vaikimisi valik</button>
+    </div>
+  </div>
+</header>
+
+<div class="container">
+  <aside class="sidebar">
+    <div class="filter-block">
+      <div class="filter-head">
+        <span class="filter-title">Korpuse ja puuduvate väärtuste filtrid</span>
+      </div>
+      <label class="toggle-row">
+        <input type="checkbox" id="chkExcludeCyd" />
+        <span><strong>Ainult L2-õppijad</strong> (välista korpus <code>cYDRkpymb</code> – emakeelsed C2-arvamuslood)</span>
+      </label>
+      <label class="toggle-row">
+        <input type="checkbox" id="chkIncludeNA" />
+        <span>Kaasa puuduvate väärtustega (<code>NA</code>) kirjed</span>
+      </label>
+      <div class="cnt-legend">
+        <strong>Filtrinuppude arvud (<code>arvestatud / üldse</code>):</strong><br/>
+        <strong>arvestatud</strong> = mitu dokumenti jääb alles muude filtrite tõttu;<br/>
+        <strong>üldse</strong> = mitu selle väärtusega dokumenti on kogu andmestikus.
+      </div>
+    </div>
+
+    <div class="filter-block">
+      <div class="filter-head">
+        <span class="filter-title">1. Vanus (<code>vanus</code>)</span>
+        <div class="filter-links">
+          <button type="button" data-select-all="vanus">Kõik</button>
+          <button type="button" data-clear="vanus">Tühjenda</button>
+        </div>
+      </div>
+      <div class="chips" id="chips-vanus"></div>
+    </div>
+
+    <div class="filter-block">
+      <div class="filter-head">
+        <span class="filter-title">2. Keeletase (<code>keeletase</code>)</span>
+        <div class="filter-links">
+          <button type="button" data-select-all="keeletase">Kõik</button>
+          <button type="button" data-clear="keeletase">Tühjenda</button>
+        </div>
+      </div>
+      <div class="seg-control" id="levelModeCtrl">
+        <button type="button" class="active" data-lvl-mode="broad">Üldtasemed (A, B, C)</button>
+        <button type="button" data-lvl-mode="exact">Täpsed koodid (A1..C2)</button>
+      </div>
+      <div class="chips" id="chips-keeletase"></div>
+    </div>
+
+    <div class="filter-block">
+      <div class="filter-head">
+        <span class="filter-title">3. Tekstitüüp (<code>tekstityyp</code>)</span>
+        <div class="filter-links">
+          <button type="button" data-select-all="tekstityyp">Kõik</button>
+          <button type="button" data-clear="tekstityyp">Tühjenda</button>
+        </div>
+      </div>
+      <div class="chips" id="chips-tekstityyp"></div>
+    </div>
+  </aside>
+
+  <main class="main">
+    <section class="kpi-grid" id="kpiGrid"></section>
+
+    <div id="simpsonNotice" class="notice" style="display:none;"></div>
+
+    <section class="card">
+      <div class="card-head">
+        <div>
+          <h2 class="card-title">Statistilised seosed valitud alamhulgal</h2>
+          <p class="card-sub">Pearsoni χ², Craméri V, Theili määramatuse koefitsient U ja järjestuskorrelatsioonid (Spearmanni ρ, Kendalli τ<sub>b</sub>)</p>
+        </div>
+      </div>
+      <div class="stats-grid" id="statsGrid"></div>
+    </section>
+
+    <section class="card">
+      <div class="card-head">
+        <div>
+          <h2 class="card-title">1. Valitud alamhulga põhijaotused</h2>
+          <p class="card-sub">Sagedused ja osakaalud valitud vanuserühmades, tekstitüüpides ja keeletasemetes</p>
+        </div>
+      </div>
+      <div class="svg-wrap" id="chartDist"></div>
+    </section>
+
+    <div class="charts-2col">
+      <section class="card">
+        <div class="card-head">
+          <div>
+            <h2 class="card-title">2. Vanus × Keeletase</h2>
+            <p class="card-sub" id="vkChartSub">Keeletasemete jaotus valitud vanuserühmades</p>
+          </div>
+          <div class="seg-control" id="vkModeCtrl">
+            <button type="button" class="active" data-vk-mode="pct">100% osakaal</button>
+            <button type="button" data-vk-mode="abs">Arvud (n)</button>
+          </div>
+        </div>
+        <div class="legend-row" id="vkLegend" style="margin-bottom:10px;"></div>
+        <div class="svg-wrap" id="chartVK"></div>
+      </section>
+
+      <section class="card">
+        <div class="card-head">
+          <div>
+            <h2 class="card-title">3. Taustatunnused valitud alamhulgal</h2>
+            <p class="card-sub">Emakeel (top 6), haridus, sugu ja abivahendite kasutus</p>
+          </div>
+        </div>
+        <div class="svg-wrap" id="chartBackground"></div>
+      </section>
+    </div>
+
+    <section class="card">
+      <div class="card-head">
+        <div>
+          <h2 class="card-title">4. Tekstitüüp × Keeletase: osakaalud ja korrigeeritud jäägid (z)</h2>
+          <p class="card-sub">Vasakul tasemete jaotus tekstitüüpides; paremal Habermani jäägid z (punane = oodatust rohkem, sinine = vähem; * |z| ≥ 1,96)</p>
+        </div>
+      </div>
+      <div class="svg-wrap" id="chartTK"></div>
+    </section>
+
+    <section class="card">
+      <div class="card-head">
+        <div>
+          <h2 class="card-title">5. Tekstitüüp × Vanus: sageduste ja hälvete mullimaatriks</h2>
+          <p class="card-sub">Mulli suurus vastab tekstide arvule (n); värv näitab vanuserühma üle- või alaesindatust (z-skoor)</p>
+        </div>
+      </div>
+      <div class="svg-wrap" id="chartVT"></div>
+    </section>
+
+    <section class="card">
+      <div class="card-head">
+        <div>
+          <h2 class="card-title">6. Dünaamiline risttabel ja eksport</h2>
+          <p class="card-sub">Täpsed sagedused ja reaprotsendid vastavalt aktiivsetele filtritele</p>
+        </div>
+        <div style="display:flex; gap:10px; flex-wrap:wrap; align-items:center;">
+          <div class="seg-control" id="tableModeCtrl" style="margin-bottom:0;">
+            <button type="button" class="active" data-tbl="vk">Vanus × Keeletase</button>
+            <button type="button" data-tbl="tk">Tekstitüüp × Keeletase</button>
+            <button type="button" data-tbl="tv">Tekstitüüp × Vanus</button>
+          </div>
+          <button type="button" class="btn btn-sm" id="btnExportCsv">Laadi tabel CSV-na</button>
+        </div>
+      </div>
+      <div class="table-wrap" id="crossTableWrap"></div>
+    </section>
+  </main>
+</div>
+
+<div class="tooltip" id="tooltip"></div>
+
+<script>
+// Compact aggregated dataset: [vanus, tekstityyp, keeletase, korpus, tekstikeel, sugu, haridus, abivahendid, elukoht, emakeel, count]
+const EMBEDDED_DATA = [["kuni18","essee","B","cFOoRQekA","eesti","naine","pohi","ei","idaviru","vene",13],["kuni18","muu","B","cFOoRQekA","eesti","naine","pohi","ei","idaviru","vene",10],["kuni26","muu","A","cFOoRQekA","eesti","naine","kesk","ei","tallinn","vene",60],["kuni26","muu","B","cFOoRQekA","eesti","naine","kesk","ei","tallinn","vene",91],["kuni26","referaat","C","cFOoRQekA","eesti","naine","kesk","jah","tallinn","vene",9],["NA","NA","NA","cFqPphvYi","eesti","NA","NA","NA","NA","NA",10],["kuni18","essee","C1","cFqPphvYi","eesti","mees","kesk","jah","tallinn","vene",1],["kuni18","essee","C1","cFqPphvYi","eesti","naine","pohi","jah","tartu","vene",1],["kuni18","amtkiri","B","cFqPphvYi","eesti","mees","pohi","jah","tallinn","vene",1],["kuni18","essee","C1","cFqPphvYi","eesti","naine","pohi","jah","tallinn","vene",14],["kuni18","amtkiri","B","cFqPphvYi","eesti","mees","pohi","jah","idaviru","vene",1],["kuni18","essee","C","cFqPphvYi","eesti","mees","pohi","jah","tallinn","vene",1],["kuni18","essee","B2","cFqPphvYi","eesti","mees","pohi","jah","idaviru","vene",3],["kuni18","essee","C1","cFqPphvYi","eesti","mees","pohi","jah","idaviru","vene",2],["kuni18","amtkiri","C1","cFqPphvYi","eesti","naine","pohi","jah","idaviru","NA",2],["kuni18","essee","B2","cFqPphvYi","eesti","naine","pohi","jah","tallinn","vene",8],["kuni18","amtkiri","C1","cFqPphvYi","eesti","naine","pohi","jah","muu","vene",3],["kuni18","amtkiri","B","cFqPphvYi","eesti","naine","pohi","jah","tallinn","vene",2],["kuni18","amtkiri","B2","cFqPphvYi","eesti","naine","pohi","jah","muu","vene",1],["kuni18","amtkiri","C1","cFqPphvYi","eesti","naine","pohi","jah","tallinn","vene",1],["kuni18","essee","B2","cFqPphvYi","eesti","mees","pohi","jah","tartu","vene",1],["kuni18","amtkiri","C1","cFqPphvYi","eesti","mees","pohi","jah","tartu","vene",2],["kuni18","amtkiri","B2","cFqPphvYi","eesti","naine","pohi","jah","tallinn","vene",1],["kuni18","amtkiri","C","cFqPphvYi","eesti","mees","pohi","jah","tallinn","vene",1],["kuni40","muu","B1","cFOoRQekA","eesti","naine","kesk","jah","soome","soome",2],["kuni40","essee","C1","cFOoRQekA","eesti","naine","kesk","jah","soome","soome",1],["kuni40","essee","B2","cFOoRQekA","eesti","naine","kesk","jah","soome","soome",4],["kuni26","essee","NA","cFOoRQekA","eesti","naine","kesk","jah","soome","soome",1],["kuni26","essee","C1","cFOoRQekA","eesti","naine","kesk","jah","soome","soome",2],["kuni26","harjutus","B1","cFOoRQekA","eesti","naine","kesk","jah","soome","soome",6],["kuni26","muu","B1","cFOoRQekA","eesti","naine","kesk","jah","soome","soome",32],["kuni26","batoo","A2","cFOoRQekA","eesti","naine","kesk","jah","soome","soome",1],["kuni26","muu","B2","cFOoRQekA","eesti","naine","kesk","jah","soome","soome",22],["kuni26","muu","A2","cFOoRQekA","eesti","naine","kesk","jah","soome","soome",7],["kuni40","muu","C1","cFOoRQekA","eesti","naine","kesk","jah","soome","soome",2],["kuni26","harjutus","B2","cFOoRQekA","eesti","naine","kesk","jah","soome","soome",3],["kuni26","muu","C1","cFOoRQekA","eesti","naine","kesk","jah","soome","soome",3],["NA","NA","NA","cFOoRQekA","eesti","NA","NA","NA","NA","NA",83],["kuni18","vastkys","B","cFOoRQekA","eesti","naine","kesk","ei","tallinn","vene",23],["kuni26","essee","A","cFOoRQekA","eesti","naine","korg","jah","inglismaa","inglise",6],["kuni26","isikiri","A","cFOoRQekA","eesti","naine","korg","jah","inglismaa","inglise",1],["kuni26","essee","A","cFOoRQekA","eesti","naine","korg","ei","inglismaa","inglise",8],["kuni26","essee","A","cFOoRQekA","eesti","mees","kesk","jah","inglismaa","inglise",12],["kuni26","essee","B1","cFOoRQekA","eesti","mees","kesk","ei","idaviru","vene",12],["kuni26","essee","B1","cFOoRQekA","eesti","naine","kesk","ei","tallinn","vene",32],["kuni26","essee","A","cFOoRQekA","eesti","mees","kesk","ei","tallinn","vene",59],["kuni26","essee","A","cFOoRQekA","eesti","naine","kesk","ei","tallinn","vene",39],["kuni26","essee","A","cFOoRQekA","eesti","mees","kesk","ei","idaviru","vene",59],["41plus","essee","A","cFOoRQekA","eesti","naine","korg","ei","tallinn","vene",6],["kuni26","essee","A","cFOoRQekA","eesti","naine","korg","ei","tallinn","vene",1],["41plus","essee","A","cFOoRQekA","eesti","mees","korg","ei","tallinn","vene",4],["kuni26","vastkys","B","cFOoRQekA","eesti","naine","kesk","ei","tallinn","vene",149],["kuni18","muu","B","cFOoRQekA","eesti","naine","kesk","ei","tallinn","vene",5],["kuni26","vastkys","C","cFOoRQekA","eesti","naine","kesk","ei","tallinn","vene",118],["NA","NA","C1","clWmOIrLa","eesti","NA","NA","NA","NA","NA",48],["kuni26","essee","A","cFOoRQekA","eesti","naine","kesk","ei","muu","soome",2],["NA","NA","NA","cYDRkpymb","eesti","NA","NA","NA","NA","NA",4],["kuni18","vastkys","B","cFOoRQekA","eesti","mees","pohi","ei","idaviru","vene",9],["NA","NA","NA","clWmOIrLa","eesti","naine","NA","NA","tallinn","NA",2322],["NA","NA","NA","clWmOIrLa","eesti","mees","NA","NA","tallinn","NA",754],["kuni18","muu","C","cFOoRQekA","eesti","naine","pohi","ei","idaviru","vene",3],["kuni18","amtkiri","B","cFOoRQekA","eesti","naine","pohi","ei","idaviru","vene",15],["kuni18","vastkys","B","cFOoRQekA","eesti","naine","pohi","ei","idaviru","vene",17],["kuni26","amtkiri","A","cFOoRQekA","eesti","naine","kesk","ei","tallinn","vene",10],["kuni18","vastkys","C","cFOoRQekA","eesti","naine","kesk","ei","tallinn","vene",14],["NA","NA","NA","cFOoRQekA","NA","NA","NA","NA","NA","NA",11],["kuni40","amtkiri","B","cFOoRQekA","eesti","mees","kesk","ei","tallinn","vene",1],["kuni26","isikiri","A","cFOoRQekA","eesti","naine","kesk","ei","soome","soome",23],["kuni26","isikiri","A","cFOoRQekA","eesti","mees","kesk","ei","soome","soome",4],["kuni26","essee","NA","cFOoRQekA","eesti","naine","kesk","NA","saksamaa","vene",1],["kuni26","harjutus","NA","cFOoRQekA","eesti","naine","kesk","ei","saksamaa","saksa",5],["kuni26","essee","NA","cFOoRQekA","eesti","naine","kesk","ei","saksamaa","saksa",7],["kuni26","essee","B2","cFOoRQekA","eesti","naine","kesk","jah","soome","soome",19],["kuni26","essee","B1","cFOoRQekA","eesti","naine","kesk","jah","soome","soome",56],["kuni26","essee","A2","cFOoRQekA","eesti","naine","kesk","jah","soome","soome",36],["kuni26","essee","A2","cFOoRQekA","eesti","NA","kesk","jah","soome","NA",1],["kuni40","essee","C1","cFOoRQekA","eesti","naine","korg","ei","NA","eesti",1],["NA","NA","NA","clWmOIrLa","eesti","naine","NA","NA","idaviru","NA",1841],["NA","NA","NA","clWmOIrLa","eesti","naine","NA","NA","muu","NA",166],["NA","NA","NA","clWmOIrLa","eesti","mees","NA","NA","idaviru","NA",418],["NA","NA","NA","clWmOIrLa","eesti","naine","NA","NA","tartu","NA",18],["NA","NA","NA","clWmOIrLa","eesti","mees","NA","NA","tartu","NA",13],["NA","NA","NA","clWmOIrLa","eesti","mees","NA","NA","muu","NA",71],["NA","NA","NA","clWmOIrLa","eesti","NA","NA","NA","NA","NA",2158],["kuni40","essee","B","cFOoRQekA","eesti","naine","korg","jah","tallinn","vene",5],["41plus","essee","B1","cFOoRQekA","eesti","naine","korg","jah","tallinn","vene",1],["41plus","essee","B1","cFOoRQekA","eesti","naine","korg","ei","tallinn","vene",6],["41plus","essee","A","cFOoRQekA","eesti","naine","kesk","ei","tallinn","vene",1],["41plus","essee","B","cFOoRQekA","eesti","naine","kesk","ei","tallinn","vene",2],["41plus","essee","B1","cFOoRQekA","eesti","naine","kesk","ei","tallinn","vene",1],["kuni40","essee","B1","cFOoRQekA","eesti","naine","kesk","ei","tallinn","vene",3],["kuni18","vastkys","B","cFOoRQekA","eesti","mees","kesk","ei","tallinn","vene",6],["kuni26","vastkys","A","cFOoRQekA","eesti","mees","kesk","ei","idaviru","vene",2],["kuni26","vastkys","B","cFOoRQekA","eesti","naine","kesk","ei","idaviru","vene",12],["kuni26","vastkys","A","cFOoRQekA","eesti","naine","kesk","ei","idaviru","vene",9],["kuni40","vastkys","A","cFOoRQekA","eesti","mees","kesk","ei","idaviru","vene",3],["kuni40","essee","C2","cFOoRQekA","eesti","mees","korg","jah","soome","soome",1],["kuni26","NA","B1","cFOoRQekA","eesti","naine","kesk","jah","soome","soome",4],["kuni40","essee","B","cFOoRQekA","eesti","naine","kesk","jah","leedu","leedu",1],["kuni26","essee","B","cFOoRQekA","eesti","naine","kesk","jah","leedu","leedu",6],["kuni26","essee","NA","cFOoRQekA","eesti","naine","kesk","jah","tartu","soome",2],["kuni26","essee","NA","cFOoRQekA","eesti","naine","kesk","jah","tartu","rootsi",1],["NA","NA","NA","cZjHWUPtD","eesti","NA","NA","NA","NA","NA",26],["NA","NA","NA","cZjHWUPtD","NA","NA","NA","NA","NA","NA",6],["NA","essee","NA","cZjHWUPtD","vene","NA","NA","ei","NA","NA",137],["NA","amtkiri","NA","cZjHWUPtD","vene","NA","NA","ei","NA","NA",141],["NA","NA","NA","cwUprXCTL","eesti","NA","NA","NA","NA","NA",6],["kuni18","essee","NA","cgSRJPKTr","vene","naine","kesk","ei","idaviru","vene",50],["kuni18","essee","NA","cgSRJPKTr","vene","mees","kesk","ei","idaviru","vene",41],["kuni18","essee","NA","cgSRJPKTr","vene","NA","kesk","ei","idaviru","vene",2],["kuni18","essee","NA","cgSRJPKTr","vene","naine","kesk","jah","idaviru","vene",21],["kuni26","essee","NA","cgSRJPKTr","vene","NA","kesk","ei","idaviru","vene",1],["kuni26","essee","NA","cgSRJPKTr","vene","mees","kesk","ei","idaviru","vene",6],["kuni18","essee","NA","cgSRJPKTr","vene","naine","kesk","jah","NA","vene",2],["kuni18","NA","NA","cgSRJPKTr","vene","naine","kesk","jah","idaviru","vene",1],["kuni18","essee","NA","cgSRJPKTr","vene","NA","pohi","jah","idaviru","vene",1],["kuni18","muu","NA","cgSRJPKTr","vene","naine","kesk","jah","idaviru","vene",6],["kuni18","essee","NA","cgSRJPKTr","vene","mees","kesk","jah","idaviru","vene",8],["kuni18","muu","NA","cgSRJPKTr","vene","mees","kesk","jah","idaviru","vene",2],["NA","essee","NA","cgSRJPKTr","vene","NA","kesk","jah","tallinn","vene",42],["NA","essee","NA","cgSRJPKTr","vene","NA","kesk","jah","idaviru","vene",102],["kuni26","essee","C1","cFOoRQekA","eesti","mees","kesk","jah","soome","soome",3],["kuni40","essee","A2","cFOoRQekA","eesti","naine","kesk","jah","soome","soome",1],["41plus","essee","B2","cFOoRQekA","eesti","mees","kesk","jah","soome","soome",1],["kuni26","amtkiri","C1","cFOoRQekA","eesti","naine","kesk","jah","soome","soome",1],["kuni26","essee","B2","cFOoRQekA","eesti","naine","kesk","jah","NA","soome",1],["kuni40","essee","B2","cFOoRQekA","eesti","mees","kesk","jah","NA","soome",1],["NA","essee","A2","cFOoRQekA","eesti","naine","kesk","jah","soome","soome",1],["kuni40","essee","B2","cFOoRQekA","eesti","mees","kesk","jah","soome","soome",1],["NA","NA","B2","clWmOIrLa","eesti","NA","NA","NA","NA","NA",63],["kuni18","essee","A","cFOoRQekA","eesti","mees","kesk","ei","tallinn","vene",2],["kuni26","essee","A2","cFOoRQekA","eesti","mees","kesk","ei","idaviru","vene",5],["kuni26","essee","B","cFOoRQekA","eesti","mees","kesk","jah","tallinn","vene",9],["kuni18","essee","B1","cFOoRQekA","eesti","naine","kesk","ei","tallinn","vene",3],["kuni26","essee","B","cFOoRQekA","eesti","mees","kesk","ei","idaviru","vene",11],["kuni26","essee","B1","cFOoRQekA","eesti","mees","kesk","ei","tallinn","vene",21],["kuni26","essee","A","cFOoRQekA","eesti","naine","kesk","ei","NA","muud",25],["kuni26","essee","A","cFOoRQekA","eesti","mees","kesk","ei","NA","muud",11],["kuni26","essee","A","cFOoRQekA","eesti","naine","kesk","ei","NA","saksa",2],["kuni26","essee","A","cFOoRQekA","eesti","mees","kesk","ei","NA","saksa",2],["kuni26","essee","B","cFOoRQekA","eesti","naine","kesk","ei","tallinn","vene",60],["kuni40","analyys","C","cFOoRQekA","eesti","naine","kesk","ei","tallinn","vene",1],["kuni26","muu","B","cFOoRQekA","eesti","naine","kesk","ei","saksamaa","saksa",32],["kuni26","muu","A","cFOoRQekA","eesti","naine","kesk","ei","saksamaa","saksa",1],["kuni26","essee","B2","cFOoRQekA","eesti","naine","kesk","ei","tallinn","vene",11],["kuni26","tolge","B","cFOoRQekA","eesti","naine","kesk","jah","tallinn","vene",13],["kuni26","tolge","B","cFOoRQekA","eesti","mees","kesk","jah","tallinn","vene",4],["kuni26","tolge","C","cFOoRQekA","eesti","naine","kesk","jah","tallinn","vene",4],["kuni26","essee","B","cFOoRQekA","eesti","naine","kesk","ei","idaviru","vene",32],["kuni26","essee","B1","cFOoRQekA","eesti","naine","kesk","ei","idaviru","vene",12],["kuni26","essee","C","cFOoRQekA","eesti","naine","kesk","ei","tallinn","vene",16],["41plus","essee","B","cFOoRQekA","eesti","naine","korg","ei","tallinn","vene",5],["kuni26","essee","B","cFOoRQekA","eesti","mees","kesk","ei","tallinn","vene",35],["kuni26","essee","A2","cFOoRQekA","eesti","naine","kesk","ei","tallinn","vene",2],["kuni18","essee","B","cFOoRQekA","eesti","naine","kesk","ei","idaviru","vene",5],["kuni26","essee","B1","cFOoRQekA","eesti","naine","kesk","ei","muu","vene",1],["kuni26","essee","A","cFOoRQekA","eesti","naine","kesk","ei","idaviru","vene",31],["kuni26","essee","B2","cFOoRQekA","eesti","mees","kesk","ei","idaviru","vene",1],["kuni26","essee","B2","cFOoRQekA","eesti","mees","kesk","ei","tallinn","vene",1],["kuni26","essee","B","cFOoRQekA","eesti","naine","kesk","ei","muu","vene",2],["kuni26","isikiri","B","cFOoRQekA","eesti","naine","kesk","ei","tallinn","vene",2],["kuni26","essee","C","cFOoRQekA","eesti","naine","kesk","jah","tallinn","vene",19],["kuni26","essee","B","cFOoRQekA","eesti","naine","kesk","jah","tallinn","vene",33],["kuni26","essee","A","cFOoRQekA","eesti","naine","kesk","jah","tallinn","vene",8],["kuni26","essee","B1","cFOoRQekA","eesti","naine","kesk","jah","tallinn","vene",4],["kuni26","essee","B2","cFOoRQekA","eesti","naine","kesk","jah","tallinn","vene",5],["kuni26","essee","B","cFOoRQekA","eesti","naine","korg","ei","tallinn","vene",3],["kuni26","essee","B2","cFOoRQekA","eesti","naine","korg","ei","tallinn","vene",1],["kuni26","harjutus","A","cFOoRQekA","eesti","naine","kesk","ei","tallinn","vene",17],["kuni26","harjutus","A","cFOoRQekA","eesti","mees","kesk","ei","tallinn","vene",30],["kuni26","harjutus","C","cFOoRQekA","eesti","naine","kesk","ei","tallinn","vene",1],["kuni26","harjutus","B","cFOoRQekA","eesti","naine","kesk","ei","tallinn","vene",10],["kuni26","essee","B1","cFOoRQekA","eesti","mees","korg","ei","tallinn","vene",1],["kuni26","harjutus","B","cFOoRQekA","eesti","naine","kesk","jah","tallinn","vene",2],["kuni26","ymberjutustus","B","cFOoRQekA","eesti","naine","kesk","ei","tallinn","vene",1],["kuni26","essee","B2","cFOoRQekA","eesti","naine","kesk","ei","muu","soome",1],["kuni26","harjutus","B","cFOoRQekA","eesti","mees","korg","ei","tallinn","vene",1],["kuni18","muu","C","cFOoRQekA","eesti","naine","kesk","ei","tallinn","eesti",1],["kuni18","muu","C","cFOoRQekA","eesti","naine","pohi","ei","tallinn","eesti",13],["kuni18","muu","C","cFOoRQekA","eesti","mees","pohi","ei","tallinn","eesti",5],["NA","NA","A2","clWmOIrLa","eesti","NA","NA","NA","NA","NA",123],["kuni26","tolge","A","cFOoRQekA","eesti","naine","kesk","jah","tallinn","vene",4],["kuni18","essee","A","cFOoRQekA","eesti","naine","kesk","ei","idaviru","vene",2],["kuni18","isikiri","A","cFOoRQekA","eesti","mees","kesk","ei","tallinn","vene",1],["kuni26","essee","NA","cFOoRQekA","eesti","naine","kesk","NA","saksamaa","saksa",8],["kuni26","essee","B1","cFOoRQekA","eesti","mees","kesk","jah","soome","soome",1],["kuni26","essee","A2","cFOoRQekA","eesti","naine","kesk","jah","muu","poola",1],["kuni40","isikiri","A","cFOoRQekA","eesti","mees","kesk","ei","soome","soome",1],["kuni26","isikiri","B1","cFOoRQekA","eesti","naine","kesk","jah","soome","soome",1],["kuni26","isikiri","A2","cFOoRQekA","eesti","naine","kesk","jah","soome","soome",1],["kuni26","essee","A","cFOoRQekA","eesti","mees","NA","jah","inglismaa","inglise",1],["kuni18","essee","B","cFOoRQekA","eesti","naine","kesk","jah","tallinn","vene",4],["kuni26","essee","B","cFOoRQekA","eesti","naine","korg","ei","idaviru","vene",1],["kuni18","essee","B","cFOoRQekA","eesti","naine","kesk","ei","tallinn","vene",3],["41plus","arvamuslugu","C2","cYDRkpymb","eesti","naine","korg","NA","NA","eesti",22],["41plus","arvamuslugu","C2","cYDRkpymb","eesti","mees","korg","NA","NA","eesti",104],["kuni40","arvamuslugu","C2","cYDRkpymb","eesti","naine","korg","NA","NA","eesti",22],["kuni40","arvamuslugu","C2","cYDRkpymb","eesti","mees","korg","NA","NA","eesti",20],["kuni26","arvamuslugu","C2","cYDRkpymb","eesti","naine","korg","NA","NA","eesti",2],["kuni26","arvamuslugu","C2","cYDRkpymb","eesti","mees","korg","NA","NA","eesti",2],["kuni26","essee","B","cFOoRQekA","eesti","naine","kesk","ei","NA","vene",66],["kuni26","essee","A","cFOoRQekA","eesti","naine","kesk","ei","NA","vene",91],["kuni26","essee","A","cFOoRQekA","eesti","mees","kesk","ei","NA","vene",30],["kuni26","essee","B1","cFOoRQekA","eesti","naine","kesk","ei","NA","vene",23],["kuni26","essee","B1","cFOoRQekA","eesti","mees","kesk","ei","NA","vene",7],["kuni26","essee","B","cFOoRQekA","eesti","mees","kesk","ei","NA","vene",8],["kuni26","essee","B2","cFOoRQekA","eesti","naine","kesk","ei","NA","vene",30],["kuni26","essee","A","cFOoRQekA","eesti","naine","kesk","ei","NA","ukraina",1],["NA","isikiri","NA","cFOoRQekA","eesti","NA","NA","NA","NA","NA",1],["kuni40","muu","B","cFOoRQekA","eesti","mees","kesk","jah","idaviru","vene",2],["kuni40","muu","B","cFOoRQekA","eesti","naine","kesk","jah","idaviru","vene",2],["kuni40","muu","A","cFOoRQekA","eesti","naine","kesk","jah","idaviru","vene",2],["kuni40","essee","A","cFOoRQekA","eesti","naine","kesk","ei","idaviru","vene",40],["kuni40","essee","B1","cFOoRQekA","eesti","mees","kesk","ei","idaviru","vene",1],["kuni40","muu","C","cFOoRQekA","eesti","naine","kesk","jah","idaviru","vene",3],["kuni40","essee","A2","cFOoRQekA","eesti","naine","kesk","ei","idaviru","vene",9],["kuni40","essee","B","cFOoRQekA","eesti","naine","kesk","ei","idaviru","vene",14],["kuni40","essee","A2","cFOoRQekA","eesti","naine","kesk","ei","tallinn","vene",1],["kuni40","essee","B","cFOoRQekA","eesti","mees","kesk","ei","idaviru","vene",5],["kuni40","amtkiri","B","cFOoRQekA","eesti","naine","korg","ei","tallinn","vene",1],["kuni18","isikiri","A","cFOoRQekA","eesti","mees","pohi","ei","tallinn","vene",2],["kuni26","tolge","NA","cFOoRQekA","eesti","naine","kesk","jah","soome","soome",7],["kuni26","muu","NA","cFOoRQekA","eesti","naine","kesk","jah","soome","soome",5],["kuni26","harjutus","NA","cFOoRQekA","eesti","naine","kesk","jah","soome","soome",19],["NA","NA","B1","clWmOIrLa","eesti","NA","NA","NA","NA","NA",111],["kuni26","harjutus","A","cFOoRQekA","eesti","mees","kesk","ei","NA","muud",10],["kuni26","harjutus","A","cFOoRQekA","eesti","naine","kesk","ei","NA","muud",19],["kuni26","essee","B","cFOoRQekA","eesti","naine","kesk","ei","NA","muud",5],["kuni26","muu","C","cFOoRQekA","eesti","naine","kesk","jah","tallinn","vene",12],["kuni26","isikiri","A","cFOoRQekA","eesti","naine","kesk","ei","idaviru","vene",26],["kuni40","isikiri","A","cFOoRQekA","eesti","naine","kesk","ei","idaviru","vene",40],["kuni18","vastkys","B","cFOoRQekA","eesti","naine","kesk","ei","idaviru","vene",16],["kuni18","vastkys","C","cFOoRQekA","eesti","naine","kesk","ei","idaviru","vene",7],["kuni26","amtkiri","C","cFOoRQekA","eesti","naine","kesk","ei","tallinn","vene",2],["kuni26","harjutus","A","cFOoRQekA","eesti","naine","korg","ei","inglismaa","inglise",3],["kuni26","harjutus","NA","cFOoRQekA","eesti","naine","korg","jah","inglismaa","inglise",1],["kuni26","essee","A","cFOoRQekA","eesti","mees","korg","ei","inglismaa","inglise",4],["kuni26","essee","A","cFOoRQekA","eesti","mees","korg","jah","inglismaa","inglise",2],["kuni26","harjutus","A","cFOoRQekA","eesti","mees","korg","ei","inglismaa","inglise",2],["NA","trilumunud","NA","cwUprXCTL","eesti","mees","korg","NA","NA","eesti",1],["kuni18","essee","C1","cFqPphvYi","eesti","naine","pohi","jah","idaviru","vene",5],["kuni26","essee","A2","cFOoRQekA","eesti","naine","kesk","jah","idaviru","vene",1],["kuni26","essee","B","cFOoRQekA","eesti","naine","kesk","jah","idaviru","vene",3],["kuni18","essee","B","cFOoRQekA","eesti","mees","kesk","ei","tallinn","vene",4],["kuni26","essee","B","cFOoRQekA","eesti","naine","kesk","ei","muu","soome",7],["kuni40","muu","NA","cFOoRQekA","eesti","naine","kesk","jah","soome","soome",1],["kuni26","NA","B","cwUSEqQLt","eesti","naine","kesk","jah","tallinn","vene",6],["kuni26","muu","A","cFOoRQekA","eesti","mees","kesk","ei","NA","inglise",1],["kuni26","vastkys","C","cFOoRQekA","eesti","mees","kesk","ei","tallinn","vene",6],["kuni18","essee","B1","cFOoRQekA","eesti","naine","kesk","ei","idaviru","vene",1],["kuni26","harjutus","A","cFOoRQekA","eesti","naine","kesk","ei","saksamaa","saksa",1],["kuni26","essee","A2","cFOoRQekA","eesti","mees","kesk","ei","NA","saksa",1],["kuni26","essee","A2","cFOoRQekA","eesti","naine","kesk","ei","saksamaa","saksa",1],["kuni26","essee","A2","cFOoRQekA","eesti","naine","kesk","ei","tallinn","saksa",1],["kuni26","essee","A2","cFOoRQekA","eesti","naine","kesk","ei","NA","lati",1],["kuni26","essee","A2","cFOoRQekA","eesti","naine","kesk","ei","NA","inglise",1],["kuni26","essee","A2","cFOoRQekA","eesti","mees","kesk","ei","NA","muud",1],["NA","NA","NA","cFqPphvYi","NA","NA","NA","NA","NA","NA",2],["kuni18","essee","C","cFqPphvYi","eesti","naine","pohi","jah","tallinn","vene",1],["kuni18","essee","C1","cFqPphvYi","eesti","naine","pohi","jah","muu","vene",1],["kuni18","essee","B2","cFqPphvYi","eesti","mees","pohi","jah","tallinn","vene",2],["kuni18","essee","C1","cFqPphvYi","eesti","naine","pohi","jah","NA","vene",2],["NA","NA","NA","cFOoRQekA","eesti","naine","NA","NA","muu","NA",1],["kuni18","isikiri","NA","cFOoRQekA","eesti","NA","NA","NA","muu","NA",1],["kuni26","essee","B2","cFOoRQekA","eesti","mees","kesk","ei","NA","vene",4],["NA","NA","NA","cwUSEqQLt","eesti","NA","NA","NA","NA","NA",6],["kuni26","muu","C1","cFOoRQekA","eesti","mees","kesk","jah","soome","soome",1],["kuni26","muu","B","cFOoRQekA","eesti","naine","kesk","jah","tallinn","vene",4],["kuni26","analyys","C","cFOoRQekA","eesti","naine","kesk","jah","tallinn","vene",13],["kuni26","referaat","C","cFOoRQekA","eesti","naine","kesk","jah","tallinn","eesti",4],["kuni26","referaat","C","cFOoRQekA","eesti","mees","kesk","jah","tallinn","eesti",1],["kuni26","essee","A","cFOoRQekA","eesti","mees","kesk","jah","idaviru","vene",2],["kuni26","essee","B","cFOoRQekA","eesti","mees","kesk","jah","idaviru","vene",1],["kuni26","essee","A","cFOoRQekA","eesti","mees","kesk","jah","tallinn","vene",6],["kuni40","muu","C","cFOoRQekA","eesti","naine","kesk","jah","tallinn","vene",2],["kuni26","muu","C","cFOoRQekA","eesti","naine","kesk","jah","tallinn","eesti",1],["kuni18","harjutus","B","cFOoRQekA","eesti","mees","pohi","ei","idaviru","vene",1],["kuni40","essee","B1","cFOoRQekA","eesti","naine","kesk","ei","idaviru","vene",6],["kuni40","harjutus","A","cFOoRQekA","eesti","mees","kesk","ei","idaviru","vene",3],["kuni40","harjutus","B","cFOoRQekA","eesti","mees","kesk","ei","idaviru","vene",4],["kuni40","essee","A","cFOoRQekA","eesti","mees","kesk","ei","idaviru","vene",15],["kuni26","essee","B","cFOoRQekA","eesti","naine","kesk","ei","soome","soome",4],["kuni26","essee","B","cFOoRQekA","eesti","mees","kesk","ei","soome","soome",1],["41plus","essee","B","cFOoRQekA","eesti","naine","korg","ei","soome","soome",1],["kuni26","essee","C","cFOoRQekA","eesti","naine","kesk","jah","soome","soome",1],["kuni26","essee","B","cFOoRQekA","eesti","naine","kesk","jah","soome","soome",2],["kuni40","essee","B","cFOoRQekA","eesti","naine","korg","ei","idaviru","vene",7],["kuni40","amtkiri","B","cFOoRQekA","eesti","naine","korg","ei","idaviru","vene",9],["41plus","isikiri","A","cFOoRQekA","eesti","naine","korg","ei","idaviru","vene",13],["kuni40","isikiri","A","cFOoRQekA","eesti","naine","korg","ei","idaviru","vene",14],["kuni26","isikiri","A","cFOoRQekA","eesti","mees","korg","ei","idaviru","vene",2],["kuni26","isikiri","A","cFOoRQekA","eesti","naine","korg","ei","idaviru","vene",2],["kuni26","essee","B2","cFOoRQekA","eesti","naine","kesk","jah","muu","soome",1],["kuni26","essee","B","cFOoRQekA","eesti","mees","kesk","ei","muu","soome",2],["kuni26","essee","C1","cFOoRQekA","eesti","naine","kesk","jah","muu","soome",1],["kuni26","essee","B","cFOoRQekA","eesti","naine","kesk","jah","muu","soome",1],["kuni26","essee","A","cFOoRQekA","eesti","mees","kesk","jah","muu","inglise",14],["kuni26","isikiri","A","cFOoRQekA","eesti","mees","kesk","jah","muu","inglise",1],["kuni26","essee","B1","cFOoRQekA","eesti","mees","kesk","jah","muu","inglise",1],["kuni40","essee","B","cFOoRQekA","eesti","mees","korg","ei","muu","inglise",1],["kuni26","essee","A","cFOoRQekA","eesti","mees","korg","jah","muu","inglise",21],["kuni26","harjutus","A","cFOoRQekA","eesti","mees","korg","jah","muu","inglise",7],["kuni26","isikiri","A","cFOoRQekA","eesti","mees","korg","jah","muu","inglise",1],["kuni26","essee","A2","cFOoRQekA","eesti","mees","korg","jah","muu","inglise",1],["kuni26","tolge","B","cFOoRQekA","eesti","naine","kesk","jah","muu","soome",22],["kuni26","tolge","A","cFOoRQekA","eesti","naine","kesk","jah","muu","soome",4],["kuni26","tolge","C","cFOoRQekA","eesti","naine","kesk","jah","muu","soome",2],["kuni26","tolge","C","cFOoRQekA","eesti","mees","kesk","jah","muu","soome",1],["kuni26","tolge","B","cFOoRQekA","eesti","mees","kesk","jah","muu","soome",4],["kuni40","muu","C","cFqPphvYi","eesti","naine","korg","ei","tallinn","vene",1],["kuni18","essee","C1","cFqPphvYi","eesti","mees","pohi","jah","tallinn","vene",1],["kuni18","essee","C","cFqPphvYi","eesti","mees","pohi","jah","idaviru","vene",1],["kuni26","amtkiri","A","cFOoRQekA","eesti","mees","korg","ei","idaviru","vene",1],["kuni26","amtkiri","B","cFOoRQekA","eesti","mees","kesk","ei","idaviru","vene",3],["kuni40","amtkiri","B","cFOoRQekA","eesti","naine","kesk","ei","idaviru","vene",8],["kuni26","amtkiri","A","cFOoRQekA","eesti","mees","kesk","ei","idaviru","vene",7],["kuni26","amtkiri","B","cFOoRQekA","eesti","naine","kesk","ei","idaviru","vene",13],["kuni26","tolge","B","cFOoRQekA","eesti","mees","kesk","ei","tallinn","vene",1],["kuni26","tolge","B","cFOoRQekA","eesti","naine","kesk","ei","tallinn","vene",1],["kuni40","harjutus","C","cFOoRQekA","eesti","mees","kesk","ei","NA","inglise",1],["kuni40","tolge","A","cFOoRQekA","eesti","mees","kesk","ei","NA","inglise",1],["kuni40","essee","A","cFOoRQekA","eesti","mees","kesk","ei","NA","inglise",1],["kuni26","harjutus","A","cFOoRQekA","eesti","mees","kesk","ei","NA","inglise",1],["kuni26","tolge","A","cFOoRQekA","eesti","mees","kesk","ei","NA","inglise",1],["kuni26","essee","A","cFOoRQekA","eesti","mees","kesk","ei","NA","inglise",3],["NA","NA","NA","clWmOIrLa","eesti","NA","NA","NA","tallinn","NA",1],["kuni26","vastkys","B","cFOoRQekA","eesti","mees","kesk","ei","tallinn","vene",21],["kuni18","muu","A","cFOoRQekA","eesti","naine","pohi","ei","idaviru","vene",18],["kuni18","muu","B","cFOoRQekA","eesti","naine","pohi","jah","idaviru","vene",1],["kuni18","harjutus","A","cFOoRQekA","eesti","naine","pohi","ei","idaviru","vene",3],["kuni26","essee","A","cFOoRQekA","eesti","naine","kesk","ei","NA","sloveenia",1],["kuni40","essee","B","cFOoRQekA","eesti","naine","kesk","ei","tallinn","vene",2],["NA","essee","B","cFOoRQekA","eesti","naine","kesk","ei","tallinn","vene",1],["kuni40","essee","B","cFOoRQekA","eesti","naine","korg","ei","tallinn","vene",1],["kuni26","amtkiri","C","cFOoRQekA","eesti","mees","kesk","ei","idaviru","vene",4],["kuni26","isikiri","B","cFOoRQekA","eesti","naine","kesk","ei","idaviru","vene",18],["kuni18","amtkiri","B","cFOoRQekA","eesti","mees","kesk","ei","idaviru","vene",1],["kuni26","amtkiri","A","cFOoRQekA","eesti","naine","kesk","ei","idaviru","vene",9],["kuni26","isikiri","B","cFOoRQekA","eesti","mees","kesk","ei","idaviru","vene",5],["kuni26","harjutus","A","cFOoRQekA","eesti","mees","kesk","ei","idaviru","vene",27],["kuni26","amtkiri","C","cFOoRQekA","eesti","naine","kesk","ei","idaviru","vene",1],["kuni26","essee","C","cFOoRQekA","eesti","naine","kesk","ei","idaviru","vene",1],["kuni18","amtkiri","A","cFOoRQekA","eesti","mees","kesk","ei","idaviru","vene",2],["kuni26","harjutus","B","cFOoRQekA","eesti","naine","kesk","ei","idaviru","vene",1],["kuni26","muu","A","cFOoRQekA","eesti","mees","kesk","ei","idaviru","vene",5],["kuni26","essee","B","cFOoRQekA","eesti","naine","kesk","ei","leedu","leedu",8],["kuni26","amtkiri","B","cFOoRQekA","eesti","mees","kesk","jah","leedu","leedu",1],["NA","essee","NA","cgSRJPKTr","vene","NA","kesk","jah","tartu","vene",31],["NA","essee","NA","cgSRJPKTr","vene","NA","kesk","jah","NA","NA",1],["NA","essee","NA","cgSRJPKTr","vene","NA","kesk","jah","NA","vene",47],["NA","NA","NA","cgSRJPKTr","vene","NA","kesk","jah","NA","vene",1],["kuni18","essee","NA","cgSRJPKTr","vene","mees","kesk","ei","idaviru","NA",2],["kuni26","essee","NA","cgSRJPKTr","vene","mees","kesk","ei","NA","vene",1],["kuni26","essee","NA","cgSRJPKTr","vene","naine","kesk","ei","idaviru","vene",3],["kuni26","essee","B2","cFOoRQekA","eesti","NA","kesk","jah","soome","soome",1],["kuni26","NA","B1","cFOoRQekA","eesti","mees","kesk","jah","soome","soome",1],["kuni26","NA","B2","cFOoRQekA","eesti","naine","kesk","jah","soome","soome",2],["kuni40","essee","C1","cFOoRQekA","eesti","mees","kesk","jah","soome","soome",3],["kuni40","essee","A","cFOoRQekA","eesti","naine","kesk","jah","idaviru","vene",2],["kuni40","essee","A","cFOoRQekA","eesti","mees","kesk","jah","idaviru","vene",4],["kuni40","essee","B1","cFOoRQekA","eesti","naine","kesk","jah","idaviru","vene",7],["kuni40","essee","B","cFOoRQekA","eesti","naine","kesk","jah","idaviru","vene",3],["kuni40","essee","A2","cFOoRQekA","eesti","naine","kesk","jah","idaviru","vene",2],["kuni26","analyys","C","cFOoRQekA","eesti","naine","kesk","ei","tallinn","vene",2],["kuni26","essee","B2","cFOoRQekA","eesti","naine","kesk","jah","idaviru","vene",3],["kuni26","harjutus","A","cFOoRQekA","eesti","naine","korg","jah","NA","saksa",3],["kuni26","analyys","A","cFOoRQekA","eesti","naine","kesk","jah","tallinn","vene",2],["kuni40","vastkys","B","cFOoRQekA","eesti","mees","kesk","ei","idaviru","vene",1],["kuni18","vastkys","A","cFOoRQekA","eesti","naine","kesk","ei","tallinn","vene",4],["kuni40","vastkys","A","cFOoRQekA","eesti","naine","kesk","ei","idaviru","vene",13],["kuni18","analyys","B","cFOoRQekA","eesti","naine","pohi","ei","idaviru","vene",3],["kuni18","analyys","B","cFOoRQekA","eesti","mees","pohi","ei","idaviru","vene",1],["kuni18","essee","B","cFOoRQekA","eesti","mees","pohi","ei","idaviru","vene",2],["kuni18","muu","B","cFOoRQekA","eesti","mees","pohi","ei","idaviru","vene",2],["41plus","harjutus","A","cFOoRQekA","eesti","naine","korg","ei","tallinn","ukraina",1],["kuni40","essee","A","cFOoRQekA","eesti","mees","kesk","ei","tallinn","ukraina",1],["kuni40","harjutus","B","cFOoRQekA","eesti","mees","kesk","ei","tallinn","ukraina",1],["kuni18","harjutus","A","cFOoRQekA","eesti","naine","pohi","ei","muu","ukraina",1],["kuni18","muu","A","cFOoRQekA","eesti","naine","pohi","ei","muu","ukraina",1],["kuni40","isikiri","A","cFOoRQekA","eesti","naine","korg","ei","tallinn","ukraina",2],["kuni40","essee","B","cFOoRQekA","eesti","naine","korg","ei","tallinn","ukraina",2],["kuni40","essee","A","cFOoRQekA","eesti","naine","korg","ei","tallinn","ukraina",7],["kuni40","essee","A","cFOoRQekA","eesti","mees","korg","ei","NA","muud",1],["kuni40","essee","A","cFOoRQekA","eesti","naine","korg","ei","NA","soome",1],["kuni26","essee","A","cFOoRQekA","eesti","mees","kesk","ei","NA","soome",1],["NA","NA","NA","cFOoRQekA","eesti","naine","NA","NA","idaviru","NA",6],["kuni26","batoo","C","cwUSEqQLt","eesti","naine","kesk","jah","tallinn","vene",3],["kuni26","essee","C","cwUSEqQLt","eesti","naine","kesk","jah","tallinn","vene",1],["kuni26","referaat","B","cwUSEqQLt","eesti","naine","kesk","jah","tallinn","vene",5],["kuni26","referaat","C","cwUSEqQLt","eesti","naine","kesk","jah","tallinn","vene",1],["kuni26","essee","B","cwUSEqQLt","eesti","naine","kesk","jah","tallinn","vene",1],["kuni26","analyys","B","cwUSEqQLt","eesti","naine","kesk","jah","tallinn","vene",1],["kuni26","essee","B","cwUSEqQLt","eesti","naine","korg","jah","idaviru","vene",1],["kuni26","ymberjutustus","B","cwUSEqQLt","eesti","naine","korg","jah","idaviru","vene",2],["kuni26","ymberjutustus","B","cwUSEqQLt","eesti","naine","kesk","jah","tallinn","vene",1],["NA","NA","NA","clWmOIrLa","NA","NA","NA","NA","NA","NA",1],["kuni26","amtkiri","B","cFOoRQekA","eesti","naine","kesk","ei","tallinn","vene",10],["kuni26","harjutus","B1","cFOoRQekA","eesti","naine","kesk","jah","NA","soome",1],["kuni26","muu","B2","cFOoRQekA","eesti","NA","kesk","jah","soome","soome",2],["kuni18","muu","B","cFOoRQekA","eesti","naine","kesk","ei","idaviru","vene",2],["kuni26","muu","C","cFOoRQekA","eesti","naine","korg","jah","muu","vene",1],["kuni18","NA","A","cFOoRQekA","eesti","mees","pohi","jah","NA","vene",65],["kuni26","referaat","B","cFOoRQekA","eesti","naine","kesk","jah","tallinn","vene",3],["kuni40","muu","C","cFOoRQekA","eesti","mees","pohi","jah","muu","vene",1],["kuni26","muu","A","cFOoRQekA","eesti","naine","kesk","ei","idaviru","vene",2],["kuni26","muu","A","cFOoRQekA","eesti","mees","kesk","ei","tallinn","vene",14],["kuni26","isikiri","A","cFOoRQekA","eesti","naine","pohi","ei","idaviru","vene",1],["kuni40","isikiri","A","cFOoRQekA","eesti","naine","pohi","ei","idaviru","vene",6],["kuni40","isikiri","A","cFOoRQekA","eesti","mees","kesk","ei","idaviru","vene",12],["kuni40","amtkiri","A","cFOoRQekA","eesti","naine","kesk","ei","idaviru","vene",7],["kuni40","muu","A","cFOoRQekA","eesti","mees","kesk","ei","idaviru","vene",2],["kuni18","isikiri","A","cFOoRQekA","eesti","mees","pohi","ei","idaviru","vene",2],["41plus","isikiri","A","cFOoRQekA","eesti","naine","kesk","ei","idaviru","vene",26],["41plus","isikiri","A","cFOoRQekA","eesti","mees","pohi","ei","idaviru","vene",1],["kuni40","muu","A","cFOoRQekA","eesti","naine","pohi","ei","idaviru","vene",1],["kuni18","isikiri","A","cFOoRQekA","eesti","mees","pohi","jah","NA","vene",8],["kuni18","isikiri","A","cFOoRQekA","eesti","naine","kesk","jah","idaviru","vene",1],["kuni40","isikiri","B","cFOoRQekA","eesti","naine","kesk","ei","idaviru","vene",3],["kuni26","isikiri","A","cFOoRQekA","eesti","mees","kesk","ei","idaviru","vene",9],["kuni40","amtkiri","A","cFOoRQekA","eesti","mees","kesk","ei","idaviru","vene",5],["kuni40","vastkys","C","cFOoRQekA","eesti","mees","korg","ei","idaviru","vene",2],["kuni18","amtkiri","B","cFOoRQekA","eesti","naine","kesk","ei","idaviru","vene",1],["kuni26","amtkiri","B","cFOoRQekA","eesti","naine","korg","ei","idaviru","vene",1],["41plus","isikiri","A","cFOoRQekA","eesti","naine","pohi","ei","idaviru","vene",1],["kuni40","harjutus","A","cFOoRQekA","eesti","mees","korg","ei","idaviru","vene",1],["kuni18","analyys","B","cFOoRQekA","eesti","mees","pohi","jah","NA","vene",2],["kuni26","muu","B","cFOoRQekA","eesti","mees","kesk","ei","tallinn","vene",12],["kuni40","analyys","C","cFOoRQekA","eesti","naine","korg","jah","tallinn","eesti",1],["kuni26","analyys","C","cFOoRQekA","eesti","naine","kesk","jah","tallinn","eesti",1],["kuni26","analyys","B","cFOoRQekA","eesti","mees","kesk","ei","tallinn","vene",1],["kuni26","essee","C1","cFOoRQekA","eesti","naine","kesk","jah","tallinn","vene",12],["kuni26","analyys","B","cFOoRQekA","eesti","naine","kesk","jah","tallinn","vene",19],["kuni26","analyys","C","cFOoRQekA","eesti","mees","kesk","jah","tallinn","vene",2],["kuni26","analyys","B","cFOoRQekA","eesti","mees","kesk","jah","tallinn","vene",2],["kuni18","essee","B1","cFOoRQekA","eesti","naine","pohi","ei","tallinn","vene",3],["kuni18","essee","A","cFOoRQekA","eesti","naine","pohi","ei","tallinn","vene",1],["kuni18","essee","B1","cFOoRQekA","eesti","mees","pohi","ei","tallinn","vene",2],["kuni18","essee","B","cFOoRQekA","eesti","mees","pohi","jah","tallinn","vene",1],["kuni18","isikiri","B","cFOoRQekA","eesti","naine","pohi","jah","tallinn","vene",1],["kuni18","isikiri","A","cFOoRQekA","eesti","naine","pohi","jah","tallinn","vene",1],["kuni18","essee","B1","cFOoRQekA","eesti","mees","pohi","jah","tallinn","vene",1],["kuni18","essee","B2","cFOoRQekA","eesti","mees","pohi","jah","tallinn","vene",1],["kuni26","muu","B","cFOoRQekA","eesti","naine","korg","ei","tallinn","vene",1],["kuni26","ymberjutustus","C","cFOoRQekA","eesti","naine","kesk","ei","tallinn","vene",1],["kuni40","muu","A","cFOoRQekA","eesti","naine","korg","ei","tallinn","vene",2],["kuni40","muu","A","cFOoRQekA","eesti","mees","korg","ei","tallinn","vene",2],["kuni26","muu","C","cFOoRQekA","eesti","naine","kesk","ei","tallinn","vene",13],["kuni26","muu","C","cFOoRQekA","eesti","mees","kesk","ei","tallinn","vene",3],["kuni18","essee","C1","cFOoRQekA","eesti","mees","pohi","jah","NA","vene",1],["kuni26","vastkys","A","cFOoRQekA","eesti","naine","kesk","ei","tallinn","vene",13],["kuni40","amtkiri","A","cFOoRQekA","eesti","naine","korg","jah","idaviru","vene",1],["kuni40","essee","A","cFOoRQekA","eesti","naine","korg","ei","idaviru","vene",1],["kuni18","muu","A","cFOoRQekA","eesti","mees","pohi","ei","idaviru","vene",4],["kuni40","amtkiri","A","cFOoRQekA","eesti","mees","korg","ei","idaviru","vene",1],["kuni40","amtkiri","B","cFOoRQekA","eesti","mees","kesk","ei","idaviru","vene",1],["kuni40","ymberjutustus","B","cFOoRQekA","eesti","mees","korg","jah","idaviru","vene",1],["kuni18","essee","A","cFOoRQekA","eesti","naine","pohi","ei","idaviru","vene",9],["kuni26","muu","B","cFOoRQekA","eesti","naine","kesk","ei","idaviru","vene",2],["kuni26","muu","A","cFOoRQekA","eesti","naine","pohi","ei","idaviru","vene",1],["kuni18","harjutus","A","cFOoRQekA","eesti","mees","pohi","jah","idaviru","vene",1],["kuni18","essee","B1","cFOoRQekA","eesti","naine","korg","jah","idaviru","vene",1],["kuni18","essee","A","cFOoRQekA","eesti","mees","pohi","jah","idaviru","vene",3],["kuni18","harjutus","B","cFOoRQekA","eesti","naine","pohi","ei","idaviru","vene",1],["kuni18","isikiri","B","cFOoRQekA","eesti","naine","pohi","ei","idaviru","vene",4],["kuni18","isikiri","C","cFOoRQekA","eesti","naine","pohi","ei","idaviru","vene",1],["kuni40","muu","A","cFOoRQekA","eesti","naine","kesk","ei","idaviru","vene",7],["41plus","muu","A","cFOoRQekA","eesti","naine","korg","ei","idaviru","vene",1],["kuni40","isikiri","B","cFOoRQekA","eesti","mees","kesk","ei","idaviru","vene",1],["kuni26","essee","B1","cFOoRQekA","eesti","naine","pohi","ei","idaviru","vene",1],["kuni40","amtkiri","A","cFOoRQekA","eesti","naine","korg","ei","idaviru","vene",3],["41plus","essee","A","cFOoRQekA","eesti","naine","kesk","ei","idaviru","vene",2],["41plus","essee","A","cFOoRQekA","eesti","naine","pohi","ei","idaviru","vene",1],["kuni18","isikiri","A","cFOoRQekA","eesti","mees","pohi","jah","tallinn","vene",1],["kuni26","muu","A","cFOoRQekA","eesti","mees","pohi","ei","idaviru","vene",2],["kuni18","essee","B1","cFOoRQekA","eesti","mees","pohi","ei","NA","vene",10],["kuni18","muu","C","cFOoRQekA","eesti","mees","pohi","ei","NA","vene",1],["kuni18","isikiri","A","cFOoRQekA","eesti","mees","pohi","ei","NA","vene",3],["kuni18","muu","A","cFOoRQekA","eesti","mees","pohi","ei","NA","vene",1],["kuni18","essee","A","cFOoRQekA","eesti","mees","pohi","ei","idaviru","vene",4],["kuni18","essee","A","cFOoRQekA","eesti","mees","pohi","ei","NA","vene",3],["41plus","isikiri","B","cFOoRQekA","eesti","naine","kesk","ei","idaviru","vene",1],["kuni40","amtkiri","A","cFOoRQekA","eesti","mees","kesk","ei","NA","vene",1],["kuni26","amtkiri","A","cFOoRQekA","eesti","naine","korg","ei","idaviru","vene",1],["kuni18","muu","A","cFOoRQekA","eesti","naine","kesk","ei","tallinn","vene",1],["kuni18","essee","B2","cFOoRQekA","eesti","mees","pohi","jah","NA","vene",2],["kuni26","vastkys","B","cFOoRQekA","eesti","naine","pohi","ei","tallinn","vene",1],["kuni26","essee","C1","cFOoRQekA","eesti","naine","kesk","jah","muu","vene",1],["kuni26","essee","C","cFOoRQekA","eesti","mees","kesk","jah","tallinn","vene",2],["kuni26","muu","A","cFOoRQekA","eesti","mees","pohi","jah","tallinn","vene",1],["kuni26","muu","A","cFOoRQekA","eesti","naine","pohi","jah","tallinn","vene",1],["kuni18","vastkys","A","cFOoRQekA","eesti","mees","pohi","jah","NA","vene",1],["kuni26","vastkys","A","cFOoRQekA","eesti","mees","kesk","ei","tallinn","vene",1],["kuni18","essee","A2","cFOoRQekA","eesti","naine","kesk","ei","tallinn","vene",2],["kuni26","vastkys","C","cFOoRQekA","eesti","naine","kesk","ei","idaviru","vene",3],["kuni26","ymberjutustus","B","cFOoRQekA","eesti","naine","kesk","jah","tallinn","vene",2],["kuni26","amtkiri","B","cFOoRQekA","eesti","naine","kesk","jah","tallinn","vene",3],["kuni26","analyys","C","cFOoRQekA","eesti","naine","korg","ei","tallinn","vene",2],["kuni40","essee","B1","cFOoRQekA","eesti","mees","korg","ei","tallinn","vene",2],["kuni40","essee","A","cFOoRQekA","eesti","mees","korg","ei","tallinn","vene",1],["kuni40","essee","C","cFOoRQekA","eesti","mees","korg","ei","tallinn","vene",2],["kuni26","essee","B","cFOoRQekA","eesti","mees","korg","ei","tallinn","vene",1],["kuni26","muu","A","cFOoRQekA","eesti","naine","kesk","jah","tallinn","vene",1],["kuni40","muu","B","cFOoRQekA","eesti","mees","korg","jah","tallinn","vene",1],["41plus","essee","B","cFOoRQekA","eesti","mees","korg","jah","tallinn","vene",1],["41plus","essee","B","cFOoRQekA","eesti","naine","korg","jah","tallinn","vene",4],["41plus","essee","B","cFOoRQekA","eesti","mees","korg","ei","tallinn","vene",1],["kuni18","essee","B2","cFOoRQekA","eesti","naine","kesk","jah","tallinn","vene",3],["kuni18","essee","B","cFOoRQekA","eesti","mees","kesk","jah","tallinn","vene",4],["kuni18","essee","B2","cFOoRQekA","eesti","mees","kesk","jah","tallinn","vene",2],["kuni18","essee","B1","cFOoRQekA","eesti","naine","kesk","jah","tallinn","vene",1],["kuni18","essee","B1","cFOoRQekA","eesti","mees","kesk","jah","tallinn","vene",1],["kuni26","essee","C1","cFOoRQekA","eesti","naine","kesk","ei","NA","vene",3],["kuni26","essee","C1","cFOoRQekA","eesti","mees","kesk","ei","NA","vene",1],["kuni26","harjutus","NA","cFOoRQekA","eesti","mees","kesk","jah","soome","soome",1],["kuni26","referaat","C1","cwUSEqQLt","eesti","naine","kesk","jah","tallinn","vene",4],["kuni18","vastkys","C","cFOoRQekA","eesti","mees","pohi","ei","tallinn","vene",1],["kuni18","vastkys","B","cFOoRQekA","eesti","mees","pohi","ei","tallinn","vene",1],["kuni18","vastkys","B","cFOoRQekA","eesti","naine","pohi","ei","tallinn","vene",6],["kuni18","vastkys","A","cFOoRQekA","eesti","naine","pohi","ei","tallinn","vene",4],["kuni18","vastkys","C","cFOoRQekA","eesti","naine","pohi","ei","tallinn","vene",1],["kuni40","harjutus","A","cFOoRQekA","eesti","naine","kesk","ei","idaviru","vene",9],["kuni40","tolge","A","cFOoRQekA","eesti","mees","kesk","ei","idaviru","vene",1],["kuni40","harjutus","B","cFOoRQekA","eesti","naine","kesk","ei","idaviru","vene",3],["kuni40","vastkys","B","cFOoRQekA","eesti","naine","kesk","ei","idaviru","vene",7],["41plus","essee","B1","cFOoRQekA","eesti","naine","korg","ei","idaviru","vene",1],["kuni26","essee","A2","cFOoRQekA","eesti","naine","kesk","ei","idaviru","vene",2],["kuni26","essee","A","cFOoRQekA","eesti","mees","kesk","ei","inglismaa","inglise",1],["kuni26","essee","B","cFOoRQekA","eesti","naine","korg","jah","tallinn","vene",1],["kuni26","isikiri","B","cFOoRQekA","eesti","mees","kesk","jah","tallinn","vene",9],["kuni26","isikiri","A","cFOoRQekA","eesti","mees","kesk","jah","tallinn","vene",11],["kuni26","isikiri","A","cFOoRQekA","eesti","naine","kesk","jah","tallinn","vene",13],["kuni26","harjutus","B","cFOoRQekA","eesti","naine","kesk","jah","muu","soome",1],["kuni26","isikiri","A","cFOoRQekA","eesti","naine","kesk","ei","tallinn","vene",2],["kuni40","essee","A","cFOoRQekA","eesti","naine","kesk","jah","tallinn","vene",2],["kuni40","essee","B","cFOoRQekA","eesti","mees","kesk","jah","tallinn","vene",1],["41plus","essee","B1","cFOoRQekA","eesti","naine","kesk","jah","tallinn","vene",1],["41plus","essee","A","cFOoRQekA","eesti","mees","kesk","ei","tallinn","valgevene",1],["41plus","essee","A2","cFOoRQekA","eesti","mees","korg","ei","tallinn","vene",1],["kuni40","essee","B1","cFOoRQekA","eesti","mees","kesk","jah","tallinn","vene",1],["41plus","essee","B2","cFOoRQekA","eesti","naine","korg","ei","tallinn","vene",1],["kuni26","essee","B2","cFOoRQekA","eesti","mees","korg","ei","tallinn","vene",1],["41plus","essee","B2","cFOoRQekA","eesti","mees","korg","ei","tallinn","vene",1],["41plus","essee","C","cFOoRQekA","eesti","naine","kesk","ei","tallinn","vene",1],["kuni40","essee","B2","cFOoRQekA","eesti","naine","korg","ei","idaviru","vene",1],["kuni26","isikiri","B","cFOoRQekA","eesti","naine","kesk","jah","tallinn","vene",6],["kuni26","isikiri","A","cFOoRQekA","eesti","mees","kesk","jah","idaviru","vene",9],["kuni26","isikiri","B","cFOoRQekA","eesti","mees","kesk","ei","tallinn","vene",1],["kuni26","isikiri","A","cFOoRQekA","eesti","mees","kesk","ei","tallinn","vene",1],["kuni26","essee","A2","cFOoRQekA","eesti","naine","kesk","ei","ungari","ungari",1],["kuni40","essee","A","cFOoRQekA","eesti","naine","kesk","ei","ungari","ungari",2],["kuni26","essee","B1","cFOoRQekA","eesti","mees","kesk","jah","tartu","soome",3],["kuni26","essee","B2","cFOoRQekA","eesti","naine","kesk","jah","tartu","soome",3],["41plus","isikiri","A","cFOoRQekA","eesti","mees","kesk","ei","idaviru","vene",3],["kuni40","muu","B2","cFOoRQekA","eesti","naine","kesk","jah","soome","soome",3],["kuni26","muu","B2","cFOoRQekA","eesti","mees","kesk","jah","soome","soome",2],["41plus","muu","B2","cFOoRQekA","eesti","mees","kesk","jah","soome","soome",1],["41plus","muu","C1","cFOoRQekA","eesti","mees","kesk","jah","soome","soome",2],["kuni40","muu","B","cFOoRQekA","eesti","naine","kesk","ei","idaviru","vene",2],["kuni40","muu","C","cFOoRQekA","eesti","naine","muu","ei","idaviru","vene",1],["kuni40","harjutus","A","cFOoRQekA","eesti","naine","muu","ei","idaviru","vene",1],["kuni40","muu","A","cFOoRQekA","eesti","mees","muu","ei","idaviru","vene",2],["kuni18","vastkys","A","cFOoRQekA","eesti","naine","pohi","ei","idaviru","vene",4],["kuni18","vastkys","A","cFOoRQekA","eesti","mees","pohi","ei","idaviru","vene",4],["kuni26","essee","B2","cFOoRQekA","eesti","mees","kesk","jah","tallinn","vene",2],["41plus","muu","C","cFOoRQekA","eesti","mees","muu","jah","muu","katalaani",1],["kuni26","vastkys","A","cFOoRQekA","eesti","mees","kesk","jah","tallinn","vene",1],["kuni26","vastkys","B","cFOoRQekA","eesti","naine","kesk","jah","tallinn","vene",1],["kuni26","amtkiri","A","cFOoRQekA","eesti","mees","kesk","jah","idaviru","vene",4],["kuni26","amtkiri","B","cFOoRQekA","eesti","mees","kesk","jah","idaviru","vene",2],["kuni26","amtkiri","C","cFOoRQekA","eesti","mees","kesk","jah","tallinn","vene",1],["kuni26","amtkiri","B","cFOoRQekA","eesti","mees","kesk","jah","tallinn","vene",4],["kuni26","amtkiri","A","cFOoRQekA","eesti","mees","kesk","jah","tallinn","vene",1],["kuni26","amtkiri","C","cFOoRQekA","eesti","mees","kesk","jah","idaviru","vene",1],["kuni26","isikiri","B","cFOoRQekA","eesti","naine","kesk","jah","idaviru","vene",1],["kuni26","amtkiri","B","cFOoRQekA","eesti","naine","kesk","jah","idaviru","vene",1],["kuni26","muu","B","cFOoRQekA","eesti","mees","kesk","ei","idaviru","vene",3],["kuni40","tolge","B","cFOoRQekA","eesti","mees","korg","jah","idaviru","vene",1],["kuni40","essee","B","cFOoRQekA","eesti","mees","kesk","jah","idaviru","vene",3],["kuni40","essee","C","cFOoRQekA","eesti","naine","kesk","jah","idaviru","vene",2],["kuni40","essee","A2","cFOoRQekA","eesti","mees","kesk","jah","idaviru","vene",1],["kuni40","harjutus","A","cFOoRQekA","eesti","mees","kesk","jah","idaviru","vene",2],["kuni26","muu","C","cFOoRQekA","eesti","naine","korg","jah","tallinn","vene",1],["kuni40","isikiri","A","cFOoRQekA","eesti","naine","korg","ei","NA","soome",1],["kuni26","essee","A","cFOoRQekA","eesti","naine","kesk","ei","ungari","ungari",2],["kuni26","essee","B2","cFOoRQekA","eesti","mees","kesk","jah","tartu","soome",3],["NA","NA","NA","cgSRJPKTr","NA","NA","NA","NA","NA","NA",1],["NA","NA","NA","cgSRJPKTr","eesti","NA","NA","NA","NA","NA",4],["kuni18","essee","C","cFqPphvYi","eesti","naine","pohi","jah","muu","vene",1],["kuni26","harjutus","A2","cFOoRQekA","eesti","naine","kesk","jah","soome","soome",3],["kuni18","essee","A","cFOoRQekA","eesti","naine","kesk","ei","tallinn","vene",1],["kuni26","essee","A","cFOoRQekA","eesti","mees","kesk","ei","muu","vene",4],["kuni18","harjutus","A","cFOoRQekA","eesti","mees","kesk","ei","tallinn","vene",2],["kuni26","harjutus","A","cFOoRQekA","eesti","naine","kesk","ei","idaviru","vene",5],["kuni18","harjutus","B","cFOoRQekA","eesti","naine","kesk","ei","idaviru","vene",1],["kuni18","harjutus","A","cFOoRQekA","eesti","naine","kesk","ei","tallinn","vene",2],["kuni26","harjutus","B","cFOoRQekA","eesti","mees","kesk","ei","tallinn","vene",3],["kuni26","harjutus","A","cFOoRQekA","eesti","mees","kesk","ei","muu","vene",5],["kuni26","harjutus","B","cFOoRQekA","eesti","mees","kesk","ei","idaviru","vene",4],["kuni26","essee","A","cFOoRQekA","eesti","naine","kesk","jah","muu","saksa",7],["kuni26","essee","B","cFOoRQekA","eesti","naine","kesk","jah","muu","saksa",1],["kuni26","essee","A","cFOoRQekA","eesti","naine","kesk","jah","saksamaa","saksa",4],["kuni40","essee","C","cFOoRQekA","eesti","naine","korg","ei","tallinn","vene",3],["41plus","arvamuslugu","NA","cYDRkpymb","eesti","mees","korg","NA","NA","eesti",1],["NA","arvamuslugu","C2","cYDRkpymb","eesti","mees","korg","NA","NA","eesti",1],["kuni40","arvamuslugu","C2","cYDRkpymb","eesti","naine","korg","NA","NA","NA",3],["41plus","arvamuslugu","C2","cYDRkpymb","eesti","mees","korg","NA","NA","NA",3],["kuni40","ymberjutustus","A","cFOoRQekA","eesti","naine","kesk","ei","idaviru","vene",18],["kuni40","ymberjutustus","B","cFOoRQekA","eesti","mees","kesk","ei","idaviru","vene",1],["kuni40","ymberjutustus","A","cFOoRQekA","eesti","mees","kesk","ei","idaviru","vene",1],["kuni40","ymberjutustus","B","cFOoRQekA","eesti","naine","kesk","ei","idaviru","vene",1],["41plus","essee","C2","cYDRkpymb","eesti","mees","korg","NA","NA","eesti",1],["NA","arvamuslugu","C2","cYDRkpymb","eesti","naine","korg","NA","NA","eesti",2],["41plus","arvamuslugu","C2","cYDRkpymb","eesti","NA","korg","NA","NA","eesti",1],["kuni26","isikiri","B","cFOoRQekA","eesti","mees","kesk","jah","muu","vene",1],["kuni18","isikiri","A","cFOoRQekA","eesti","naine","kesk","jah","tallinn","vene",1],["kuni26","isikiri","B","cFOoRQekA","eesti","mees","kesk","jah","idaviru","vene",3],["kuni26","isikiri","A","cFOoRQekA","eesti","naine","kesk","jah","idaviru","vene",2],["kuni26","isikiri","B","cFOoRQekA","eesti","naine","kesk","jah","muu","vene",1],["kuni26","essee","A","cFOoRQekA","eesti","naine","kesk","ei","muu","vene",3],["kuni18","isikiri","C","cFOoRQekA","eesti","naine","kesk","ei","idaviru","vene",1],["kuni26","essee","B2","cFOoRQekA","eesti","mees","kesk","jah","soome","soome",1],["kuni26","NA","C1","clWmOIrLa","eesti","mees","korg","NA","idaviru","vene",1],["kuni40","essee","NA","cFOoRQekA","eesti","naine","korg","jah","soome","soome",1],["kuni40","muu","B2","cFOoRQekA","eesti","naine","kesk","jah","soome","vene",1],["kuni26","muu","B1","cFOoRQekA","eesti","mees","kesk","jah","soome","soome",1],["kuni26","essee","NA","cFOoRQekA","eesti","mees","kesk","jah","tartu","soome",3],["kuni26","essee","C","cFOoRQekA","eesti","naine","kesk","ei","tallinn","eesti",12],["kuni26","essee","C","cFOoRQekA","eesti","mees","kesk","ei","tallinn","vene",2],["kuni26","essee","C","cFOoRQekA","eesti","mees","kesk","ei","tallinn","eesti",5],["NA","amtkiri","NA","cZjHWUPtD","vene","NA","kesk","ei","NA","NA",1],["NA","NA","NA","cZjHWUPtD","eesti","NA","NA","ei","NA","NA",1],["NA","isikiri","NA","cZjHWUPtD","vene","NA","NA","ei","NA","NA",1],["NA","NA","NA","cwUprXCTL","eesti","NA","korg","NA","NA","eesti",2],["NA","essee","NA","cgSRJPKTr","vene","NA","kesk","jah","muu","vene",1],["NA","essee","NA","cgSRJPKTr","vene","NA","NA","jah","idaviru","vene",1],["kuni40","essee","B1","cFOoRQekA","eesti","naine","kesk","jah","soome","soome",2],["kuni18","essee","A2","cFOoRQekA","eesti","naine","pohi","ei","idaviru","vene",1],["kuni18","essee","A2","cFOoRQekA","eesti","mees","pohi","ei","idaviru","vene",2],["kuni26","vastkys","B","cFOoRQekA","eesti","mees","kesk","ei","idaviru","vene",4],["kuni18","essee","B1","cFOoRQekA","eesti","naine","pohi","ei","idaviru","vene",4],["kuni40","amtkiri","C","cFOoRQekA","eesti","naine","korg","ei","tallinn","eesti",1],["NA","amtkiri","NA","cZjHWUPtD","vene","NA","NA","NA","NA","NA",1],["NA","NA","NA","cwUprXCTL","eesti","NA","korg","NA","NA","NA",1],["kuni26","essee","NA","cgSRJPKTr","vene","NA","kesk","NA","NA","NA",1],["kuni26","essee","B1","cFOoRQekA","eesti","naine","kesk","NA","soome","soome",1],["kuni26","essee","B1","cFOoRQekA","eesti","naine","kesk","jah","muu","poola",1],["kuni26","essee","A2","cFOoRQekA","eesti","naine","kesk","jah","soome","poola",1],["kuni26","essee","B1","cFOoRQekA","eesti","naine","kesk","jah","soome","ungari",1],["kuni26","essee","A2","cFOoRQekA","eesti","naine","kesk","ei","NA","vene",1],["kuni26","amtkiri","B","cFOoRQekA","eesti","naine","kesk","ei","tallinn","muud",1],["kuni26","essee","B","cFOoRQekA","eesti","naine","kesk","jah","saksamaa","saksa",2],["kuni26","isikiri","B1","cFOoRQekA","eesti","mees","kesk","jah","soome","soome",1],["kuni26","isikiri","B2","cFOoRQekA","eesti","naine","kesk","jah","soome","soome",1],["kuni26","isikiri","A","cFOoRQekA","eesti","mees","kesk","jah","inglismaa","inglise",1],["kuni26","vastkys","A","cFOoRQekA","eesti","naine","kesk","jah","muu","saksa",1],["NA","essee","NA","cFOoRQekA","eesti","NA","NA","NA","tallinn","NA",1],["kuni26","NA","C","cwUSEqQLt","eesti","naine","kesk","jah","tallinn","vene",1],["kuni26","essee","C1","cFOoRQekA","eesti","naine","kesk","jah","tartu","rootsi",1],["kuni26","essee","C1","cFOoRQekA","eesti","naine","kesk","jah","tartu","soome",1],["kuni40","essee","B1","cFOoRQekA","eesti","mees","kesk","jah","idaviru","vene",2],["kuni26","essee","A2","cFOoRQekA","eesti","mees","kesk","ei","tallinn","vene",2],["kuni26","essee","B","cFOoRQekA","eesti","mees","kesk","ei","muu","vene",1],["kuni18","essee","C","cFqPphvYi","eesti","naine","pohi","jah","idaviru","vene",1],["kuni18","amtkiri","C1","cFqPphvYi","eesti","naine","pohi","jah","idaviru","vene",1],["kuni26","isikiri","A","cFOoRQekA","eesti","mees","korg","jah","inglismaa","inglise",1],["kuni40","essee","B","cFOoRQekA","eesti","mees","korg","ei","inglismaa","inglise",1],["41plus","harjutus","B1","cFOoRQekA","eesti","mees","kesk","jah","soome","soome",1],["kuni26","tolge","A2","cFOoRQekA","eesti","naine","kesk","jah","soome","soome",1],["kuni26","tolge","B2","cFOoRQekA","eesti","naine","kesk","jah","soome","soome",1],["kuni26","essee","B","cFOoRQekA","eesti","mees","kesk","ei","leedu","leedu",1],["kuni26","vastkys","B","cFOoRQekA","eesti","naine","korg","ei","tallinn","vene",1],["41plus","muu","A","cFOoRQekA","eesti","naine","korg","jah","tallinn","vene",1],["41plus","muu","B","cFOoRQekA","eesti","naine","korg","jah","tallinn","vene",1],["kuni26","amtkiri","A","cFOoRQekA","eesti","naine","kesk","jah","tallinn","vene",1],["kuni40","harjutus","B","cFOoRQekA","eesti","mees","kesk","jah","idaviru","vene",3],["kuni18","essee","A","cFOoRQekA","eesti","naine","pohi","jah","idaviru","vene",7],["kuni18","essee","B2","cFOoRQekA","eesti","naine","pohi","jah","idaviru","vene",1],["kuni18","essee","B","cFOoRQekA","eesti","naine","pohi","jah","idaviru","vene",3],["kuni18","essee","C","cFOoRQekA","eesti","naine","pohi","jah","idaviru","vene",1],["kuni18","essee","B1","cFOoRQekA","eesti","mees","pohi","jah","idaviru","vene",3],["kuni18","essee","B1","cFOoRQekA","eesti","naine","pohi","jah","idaviru","vene",3],["kuni18","essee","B","cFOoRQekA","eesti","mees","pohi","jah","idaviru","vene",1],["kuni40","isikiri","B","cFOoRQekA","eesti","naine","korg","ei","idaviru","vene",1],["kuni40","muu","B","cFOoRQekA","eesti","naine","korg","jah","idaviru","vene",1],["kuni26","muu","B2","cFOoRQekA","eesti","naine","kesk","jah","NA","soome",1],["kuni26","harjutus","A1","cFOoRQekA","eesti","naine","kesk","jah","soome","soome",1],["kuni26","harjutus","A","cFOoRQekA","eesti","naine","korg","jah","inglismaa","inglise",2],["NA","NA","NA","clWmOIrLa","eesti","NA","NA","NA","idaviru","NA",1],["NA","NA","NA","cFOoRQekA","eesti","mees","NA","NA","idaviru","NA",1],["kuni26","harjutus","C","cFOoRQekA","eesti","mees","kesk","ei","idaviru","vene",1],["kuni40","vastkys","C","cFOoRQekA","eesti","naine","kesk","ei","idaviru","vene",1],["41plus","vastkys","A","cFOoRQekA","eesti","naine","kesk","ei","idaviru","vene",2],["kuni40","analyys","B1","cFOoRQekA","eesti","naine","korg","jah","idaviru","vene",1],["kuni26","essee","B1","cFOoRQekA","eesti","NA","kesk","jah","soome","soome",1],["kuni18","essee","C1","cFqPphvYi","eesti","naine","pohi","jah","NA","jidis",1],["kuni26","referaat","B","cwUSEqQLt","eesti","naine","korg","jah","idaviru","vene",1],["kuni26","essee","B2","cFOoRQekA","eesti","naine","kesk","jah","muu","leedu",1],["kuni26","essee","C","cFOoRQekA","eesti","naine","kesk","jah","muu","leedu",1],["kuni26","essee","A","cFOoRQekA","eesti","mees","kesk","ei","muu","muud",1],["kuni26","essee","B","cFOoRQekA","eesti","naine","kesk","ei","muu","muud",1],["kuni26","essee","B","cFOoRQekA","eesti","mees","korg","ei","muu","inglise",1],["kuni26","isikiri","B","cFOoRQekA","eesti","naine","kesk","jah","leedu","leedu",1],["NA","NA","NA","cFOoRQekA","eesti","naine","NA","NA","tallinn","NA",1],["kuni18","essee","NA","cFOoRQekA","eesti","naine","pohi","jah","idaviru","vene",1],["41plus","essee","C2","cYDRkpymb","eesti","NA","korg","NA","NA","eesti",1],["kuni18","essee","C","cFOoRQekA","eesti","naine","kesk","jah","tallinn","vene",1],["kuni18","essee","B2","cFOoRQekA","eesti","naine","pohi","ei","idaviru","vene",1],["kuni18","amtkiri","B","cFOoRQekA","eesti","mees","pohi","ei","idaviru","vene",3],["41plus","ymberjutustus","A","cFOoRQekA","eesti","naine","kesk","ei","idaviru","vene",2],["kuni26","ymberjutustus","A","cFOoRQekA","eesti","naine","kesk","ei","idaviru","vene",1],["kuni26","ymberjutustus","A","cFOoRQekA","eesti","mees","kesk","ei","idaviru","vene",1],["kuni26","ymberjutustus","B","cFOoRQekA","eesti","naine","kesk","jah","idaviru","vene",1],["kuni18","muu","B","cFOoRQekA","eesti","mees","kesk","jah","idaviru","vene",1],["kuni26","harjutus","A","cFOoRQekA","eesti","mees","kesk","jah","NA","inglise",5],["kuni40","harjutus","A","cFOoRQekA","eesti","naine","korg","jah","NA","soome",2],["kuni26","harjutus","A","cFOoRQekA","eesti","mees","korg","jah","NA","inglise",1],["kuni40","essee","A","cFOoRQekA","eesti","naine","korg","jah","NA","soome",1],["kuni26","essee","A","cFOoRQekA","eesti","mees","korg","jah","NA","inglise",1],["kuni26","essee","A","cFOoRQekA","eesti","mees","kesk","jah","NA","inglise",3],["kuni40","essee","A","cFOoRQekA","eesti","mees","korg","jah","NA","inglise",3],["kuni40","harjutus","A","cFOoRQekA","eesti","mees","korg","jah","NA","inglise",1],["kuni26","essee","A","cFOoRQekA","eesti","naine","korg","jah","NA","saksa",2],["kuni26","muu","A","cFOoRQekA","eesti","naine","kesk","ei","NA","inglise",1],["kuni40","muu","A","cFOoRQekA","eesti","mees","korg","ei","NA","muud",1],["kuni40","muu","A","cFOoRQekA","eesti","naine","korg","ei","NA","saksa",1],["kuni26","muu","A","cFOoRQekA","eesti","naine","kesk","ei","NA","muud",2],["kuni26","muu","A","cFOoRQekA","eesti","naine","kesk","ei","NA","saksa",1],["kuni26","muu","A","cFOoRQekA","eesti","naine","kesk","ei","NA","lati",1],["kuni26","vastkys","A","cFOoRQekA","eesti","naine","kesk","ei","NA","muud",3],["kuni26","vastkys","A","cFOoRQekA","eesti","naine","kesk","ei","NA","saksa",1],["kuni26","ymberjutustus","B","cFOoRQekA","eesti","naine","kesk","jah","leedu","leedu",2],["kuni26","essee","B","cFOoRQekA","eesti","mees","kesk","jah","leedu","leedu",1],["kuni26","vastkys","B","cFOoRQekA","eesti","naine","kesk","jah","leedu","leedu",1],["kuni40","analyys","B","cFOoRQekA","eesti","naine","korg","ei","idaviru","vene",2],["kuni40","isikiri","C","cFOoRQekA","eesti","naine","kesk","ei","idaviru","vene",1],["41plus","isikiri","C","cFOoRQekA","eesti","naine","korg","ei","idaviru","vene",1],["41plus","essee","B","cFOoRQekA","eesti","mees","kesk","jah","muu","saksa",1],["41plus","essee","B1","cFOoRQekA","eesti","mees","kesk","jah","muu","saksa",1],["kuni26","amtkiri","C","cFOoRQekA","eesti","naine","kesk","ei","tallinn","eesti",1],["41plus","essee","B1","cFOoRQekA","eesti","mees","korg","ei","tallinn","vene",2],["kuni40","essee","B1","cFOoRQekA","eesti","naine","korg","ei","tallinn","vene",1],["41plus","essee","B","cFOoRQekA","eesti","mees","kesk","ei","tallinn","vene",1],["kuni18","essee","B","cFOoRQekA","eesti","naine","pohi","ei","tallinn","vene",5],["kuni18","essee","B","cFOoRQekA","eesti","mees","pohi","ei","tallinn","vene",1]];
+
+const AGE_ORDER = ['kuni18', 'kuni26', 'kuni40', '41plus', 'NA'];
+const AGE_LABELS = {
+  kuni18: 'kuni 18',
+  kuni26: '19–26 (kuni26)',
+  kuni40: '27–40 (kuni40)',
+  '41plus': '41+ (41plus)',
+  NA: 'Puudub (NA)'
+};
+
+const BROAD_MAP = {
+  A: 'A', A1: 'A', A2: 'A',
+  B: 'B', B1: 'B', B2: 'B',
+  C: 'C', C1: 'C', C2: 'C',
+  NA: 'NA'
+};
+const BROAD_ORDER = ['A', 'B', 'C', 'NA'];
+const EXACT_LEVEL_ORDER = ['A', 'A1', 'A2', 'B', 'B1', 'B2', 'C', 'C1', 'C2', 'NA'];
+const LEVEL_COLORS = {
+  A: '#2563eb', A1: '#60a5fa', A2: '#93c5fd',
+  B: '#0d9488', B1: '#2dd4bf', B2: '#5eead4',
+  C: '#d97706', C1: '#fbbf24', C2: '#f59e0b',
+  NA: '#94a3b8'
+};
+
+let RAW_TUPLES = EMBEDDED_DATA;
+let ALL_TEXT_TYPES = [];
+
+const state = {
+  vanus: new Set(['kuni18', 'kuni26', 'kuni40', '41plus']),
+  tekstityyp: new Set(),
+  keeletaseBroad: new Set(['A', 'B', 'C']),
+  keeletaseExact: new Set(['A', 'A1', 'A2', 'B', 'B1', 'B2', 'C', 'C1', 'C2']),
+  levelMode: 'broad', // 'broad' | 'exact'
+  excludeCyd: false,
+  includeNA: false,
+  vkMode: 'pct',      // 'pct' | 'abs'
+  tableMode: 'vk'     // 'vk' | 'tk' | 'tv'
+};
+
+// --- Special math functions for exact Chi-square p-values ---
+function logGamma(z) {
+  const cof = [
+    76.18009172947146, -86.50532032941677, 24.01409824083091,
+    -1.231739572450155, 0.001208650973866179, -0.000005395239384953
+  ];
+  let x = z, y = z;
+  let tmp = x + 5.5;
+  tmp -= (x + 0.5) * Math.log(tmp);
+  let ser = 1.000000000190015;
+  for (let j = 0; j < 6; j++) ser += cof[j] / ++y;
+  return -tmp + Math.log(2.5066282746310005 * ser / x);
+}
+
+function gser(a, x) {
+  if (x <= 0) return 0;
+  const gln = logGamma(a);
+  let ap = a, sum = 1 / a, del = sum;
+  for (let n = 1; n <= 500; n++) {
+    ap += 1;
+    del *= x / ap;
+    sum += del;
+    if (Math.abs(del) < Math.abs(sum) * 1e-12) {
+      return sum * Math.exp(-x + a * Math.log(x) - gln);
+    }
+  }
+  return sum * Math.exp(-x + a * Math.log(x) - gln);
+}
+
+function gcf(a, x) {
+  const gln = logGamma(a);
+  let b = x + 1 - a, c = 1 / 1e-30, d = 1 / b, h = d;
+  for (let i = 1; i <= 500; i++) {
+    const an = -i * (i - a);
+    b += 2;
+    d = an * d + b; if (Math.abs(d) < 1e-30) d = 1e-30;
+    c = b + an / c; if (Math.abs(c) < 1e-30) c = 1e-30;
+    d = 1 / d;
+    const del = d * c;
+    h *= del;
+    if (Math.abs(del - 1) < 1e-12) break;
+  }
+  return Math.exp(-x + a * Math.log(x) - gln) * h;
+}
+
+function chi2Sf(x, df) {
+  if (x <= 0 || df <= 0) return 1;
+  const a = df / 2, xx = x / 2;
+  if (xx < a + 1) return Math.max(0, Math.min(1, 1 - gser(a, xx)));
+  return Math.max(0, Math.min(1, gcf(a, xx)));
+}
+
+function fmtP(p) {
+  if (p < 1e-250) return '< 1e-250';
+  if (p < 0.0001) return p.toExponential(2);
+  return p.toFixed(4);
+}
+
+function esc(s) {
+  return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+}
+
+function lerpColor(c1, c2, t) {
+  t = Math.max(0, Math.min(1, t));
+  const r1 = parseInt(c1.slice(1, 3), 16), g1 = parseInt(c1.slice(3, 5), 16), b1 = parseInt(c1.slice(5, 7), 16);
+  const r2 = parseInt(c2.slice(1, 3), 16), g2 = parseInt(c2.slice(3, 5), 16), b2 = parseInt(c2.slice(5, 7), 16);
+  const r = Math.round(r1 + (r2 - r1) * t);
+  const g = Math.round(g1 + (g2 - g1) * t);
+  const b = Math.round(b1 + (b2 - b1) * t);
+  return `#${r.toString(16).padStart(2,'0')}${g.toString(16).padStart(2,'0')}${b.toString(16).padStart(2,'0')}`;
+}
+
+function zColor(z, cap = 14) {
+  if (z >= 0) return lerpColor('#ffffff', '#ef4444', Math.min(1, z / cap));
+  return lerpColor('#ffffff', '#3b82f6', Math.min(1, (-z) / cap));
+}
+
+// --- Data indexing and filtering ---
+function initTextTypes() {
+  const counts = {};
+  for (const r of RAW_TUPLES) {
+    counts[r[1]] = (counts[r[1]] || 0) + r[10];
+  }
+  ALL_TEXT_TYPES = Object.keys(counts).sort((a, b) => {
+    if (a === 'NA') return 1;
+    if (b === 'NA') return -1;
+    return counts[b] - counts[a];
+  });
+  state.tekstityyp = new Set(ALL_TEXT_TYPES.filter(t => t !== 'NA'));
+}
+
+function getFilteredTuples() {
+  const res = [];
+  for (const r of RAW_TUPLES) {
+    const [v, t, k, corp] = r;
+    if (state.excludeCyd && corp === 'cYDRkpymb') continue;
+    if (!state.includeNA && (v === 'NA' || t === 'NA' || k === 'NA')) continue;
+    if (!state.vanus.has(v)) continue;
+    if (!state.tekstityyp.has(t)) continue;
+    if (state.levelMode === 'broad') {
+      if (!state.keeletaseBroad.has(BROAD_MAP[k] || 'NA')) continue;
+    } else {
+      if (!state.keeletaseExact.has(k)) continue;
+    }
+    res.push(r);
+  }
+  return res;
+}
+
+function levelOf(k) {
+  return state.levelMode === 'broad' ? (BROAD_MAP[k] || 'NA') : k;
+}
+
+function activeLevelOrder() {
+  const base = state.levelMode === 'broad' ? BROAD_ORDER : EXACT_LEVEL_ORDER;
+  return base.filter(x => state.includeNA || x !== 'NA');
+}
+
+// --- 2D Statistical Engine ---
+function analyze2D(tuples, rowFn, colFn, rowOrder, colOrder) {
+  const counts = {};
+  const rowSet = new Set();
+  const colSet = new Set();
+  for (const r of tuples) {
+    const rv = rowFn(r);
+    const cv = colFn(r);
+    const w = r[10];
+    if (rv == null || cv == null) continue;
+    rowSet.add(rv);
+    colSet.add(cv);
+    if (!counts[rv]) counts[rv] = {};
+    counts[rv][cv] = (counts[rv][cv] || 0) + w;
+  }
+  const rKeys = (rowOrder || Array.from(rowSet)).filter(k => rowSet.has(k));
+  const cKeys = (colOrder || Array.from(colSet)).filter(k => colSet.has(k));
+  const R = rKeys.length, C = cKeys.length;
+  let N = 0;
+  const rowTot = {}, colTot = {};
+  for (const rk of rKeys) {
+    rowTot[rk] = 0;
+    for (const ck of cKeys) {
+      const v = (counts[rk] && counts[rk][ck]) || 0;
+      rowTot[rk] += v;
+      colTot[ck] = (colTot[ck] || 0) + v;
+      N += v;
+    }
+  }
+  let chi2 = 0, g2 = 0, lt5 = 0;
+  const adjRes = {};
+  for (const rk of rKeys) {
+    for (const ck of cKeys) {
+      const obs = (counts[rk] && counts[rk][ck]) || 0;
+      const exp = N > 0 ? (rowTot[rk] * colTot[ck]) / N : 0;
+      if (exp < 5) lt5++;
+      if (exp > 0) chi2 += ((obs - exp) ** 2) / exp;
+      if (obs > 0 && exp > 0) g2 += 2 * obs * Math.log(obs / exp);
+      const denom = N > 0 ? Math.sqrt(exp * (1 - rowTot[rk] / N) * (1 - colTot[ck] / N)) : 0;
+      adjRes[`${rk}|||${ck}`] = denom > 0 ? (obs - exp) / denom : 0;
+    }
+  }
+  const df = (R - 1) * (C - 1);
+  const pChi2 = df > 0 ? chi2Sf(chi2, df) : 1;
+  const minDim = Math.min(R - 1, C - 1);
+  const v = (N > 0 && minDim > 0) ? Math.sqrt(chi2 / (N * minDim)) : 0;
+
+  let Hr = 0, Hc = 0, MI = 0;
+  if (N > 0) {
+    for (const rk of rKeys) if (rowTot[rk] > 0) Hr -= (rowTot[rk] / N) * Math.log2(rowTot[rk] / N);
+    for (const ck of cKeys) if (colTot[ck] > 0) Hc -= (colTot[ck] / N) * Math.log2(colTot[ck] / N);
+    for (const rk of rKeys) {
+      for (const ck of cKeys) {
+        const p = ((counts[rk] && counts[rk][ck]) || 0) / N;
+        if (p > 0) MI += p * Math.log2(p / ((rowTot[rk] / N) * (colTot[ck] / N)));
+      }
+    }
+  }
+  return {
+    N, R, C, df, rKeys, cKeys, counts, rowTot, colTot,
+    chi2, pChi2, g2, v, lt5, cells: R * C, adjRes,
+    uColGivenRow: Hc > 0 ? MI / Hc : 0,
+    uRowGivenCol: Hr > 0 ? MI / Hr : 0
+  };
+}
+
+function ordinalStats(counts, rKeys, cKeys) {
+  const mat = rKeys.map(rk => cKeys.map(ck => (counts[rk] && counts[rk][ck]) || 0));
+  const R = rKeys.length, C = cKeys.length;
+  let N = 0;
+  for (let i = 0; i < R; i++) for (let j = 0; j < C; j++) N += mat[i][j];
+  if (N < 3 || R < 2 || C < 2) return null;
+
+  let P = 0, Q = 0;
+  for (let i = 0; i < R; i++) {
+    for (let j = 0; j < C; j++) {
+      if (!mat[i][j]) continue;
+      for (let i2 = i + 1; i2 < R; i2++) {
+        for (let j2 = j + 1; j2 < C; j2++) P += mat[i][j] * mat[i2][j2];
+        for (let j2 = 0; j2 < j; j2++) Q += mat[i][j] * mat[i2][j2];
+      }
+    }
+  }
+  const rowTot = mat.map(row => row.reduce((a, b) => a + b, 0));
+  const colTot = cKeys.map((_, j) => mat.reduce((a, row) => a + row[j], 0));
+  const nPairs = N * (N - 1) / 2;
+  const Tr = rowTot.reduce((s, t) => s + t * (t - 1) / 2, 0);
+  const Tc = colTot.reduce((s, t) => s + t * (t - 1) / 2, 0);
+  const gamma = (P + Q) > 0 ? (P - Q) / (P + Q) : 0;
+  const tauB = (nPairs > Tr && nPairs > Tc) ? (P - Q) / Math.sqrt((nPairs - Tr) * (nPairs - Tc)) : 0;
+
+  let cum = 0;
+  const rRanks = rowTot.map(t => { const r = cum + (t + 1) / 2; cum += t; return r; });
+  cum = 0;
+  const cRanks = colTot.map(t => { const r = cum + (t + 1) / 2; cum += t; return r; });
+  const meanR = (N + 1) / 2;
+  let num = 0, denR = 0, denC = 0;
+  for (let i = 0; i < R; i++) {
+    denR += rowTot[i] * ((rRanks[i] - meanR) ** 2);
+    for (let j = 0; j < C; j++) {
+      num += mat[i][j] * (rRanks[i] - meanR) * (cRanks[j] - meanR);
+    }
+  }
+  for (let j = 0; j < C; j++) denC += colTot[j] * ((cRanks[j] - meanR) ** 2);
+  const rho = (denR > 0 && denC > 0) ? num / Math.sqrt(denR * denC) : 0;
+  return { rho, tauB, gamma };
+}
+
+// --- Tooltip helpers ---
+const tooltipEl = document.getElementById('tooltip');
+function bindTooltips(container) {
+  container.querySelectorAll('[data-tip]').forEach(el => {
+    el.addEventListener('mouseenter', e => {
+      tooltipEl.innerHTML = el.getAttribute('data-tip');
+      tooltipEl.style.display = 'block';
+    });
+    el.addEventListener('mousemove', e => {
+      const x = Math.min(window.innerWidth - 295, e.clientX + 14);
+      const y = Math.min(window.innerHeight - 100, e.clientY + 14);
+      tooltipEl.style.left = x + 'px';
+      tooltipEl.style.top = y + 'px';
+    });
+    el.addEventListener('mouseleave', () => {
+      tooltipEl.style.display = 'none';
+    });
+  });
+}
+
+// --- Render Filter Chips (with total & cross-filtered counts) ---
+function matchLevel(k) {
+  return state.levelMode === 'broad'
+    ? state.keeletaseBroad.has(BROAD_MAP[k] || 'NA')
+    : state.keeletaseExact.has(k);
+}
+
+function renderChips() {
+  // Total counts across the ENTIRE dataset (dokmeta.txt)
+  const vTotAll = {}, tTotAll = {}, kTotAll = {};
+  // Cross-filtered counts (matching all OTHER active filters + NA/cYDRkpymb rules)
+  const vOther = {}, tOther = {}, kOther = {};
+
+  for (const r of RAW_TUPLES) {
+    const [v, t, k, corp, , , , , , , w] = r;
+    const lv = levelOf(k);
+    vTotAll[v] = (vTotAll[v] || 0) + w;
+    tTotAll[t] = (tTotAll[t] || 0) + w;
+    kTotAll[lv] = (kTotAll[lv] || 0) + w;
+
+    if (state.excludeCyd && corp === 'cYDRkpymb') continue;
+    if (!state.includeNA && (v === 'NA' || t === 'NA' || k === 'NA')) continue;
+
+    // For vanus: count if tekstityyp AND keeletase match
+    if (state.tekstityyp.has(t) && matchLevel(k)) {
+      vOther[v] = (vOther[v] || 0) + w;
+    }
+    // For keeletase: count if vanus AND tekstityyp match
+    if (state.vanus.has(v) && state.tekstityyp.has(t)) {
+      kOther[lv] = (kOther[lv] || 0) + w;
+    }
+    // For tekstityyp: count if vanus AND keeletase match
+    if (state.vanus.has(v) && matchLevel(k)) {
+      tOther[t] = (tOther[t] || 0) + w;
+    }
+  }
+
+  function chipHtml(grp, val, isActive, matched, total) {
+    const zeroCls = matched === 0 ? 'zero-match' : '';
+    const activeCls = isActive ? 'active' : '';
+    const tip = `<strong>${esc(val)}</strong><br/>Arvestatud muude filtrite tõttu: <b>${matched.toLocaleString('et-EE')}</b><br/>Kogu andmestikus üldse: <b>${total.toLocaleString('et-EE')}</b>`;
+    return `<span class="chip ${activeCls} ${zeroCls}" data-group="${grp}" data-val="${esc(val)}" data-tip="${esc(tip)}">` +
+      `<span>${esc(val)}</span>` +
+      `<span class="cnt"><span class="cnt-match">${matched.toLocaleString('et-EE')}</span><span class="cnt-sep">/</span><span class="cnt-tot">${total.toLocaleString('et-EE')}</span></span>` +
+      `</span>`;
+  }
+
+  const vWrap = document.getElementById('chips-vanus');
+  vWrap.innerHTML = AGE_ORDER.filter(v => state.includeNA || v !== 'NA')
+    .map(v => chipHtml('vanus', v, state.vanus.has(v), vOther[v] || 0, vTotAll[v] || 0))
+    .join('');
+
+  const kOrder = activeLevelOrder();
+  const kSet = state.levelMode === 'broad' ? state.keeletaseBroad : state.keeletaseExact;
+  const kWrap = document.getElementById('chips-keeletase');
+  kWrap.innerHTML = kOrder
+    .map(k => chipHtml('keeletase', k, kSet.has(k), kOther[k] || 0, kTotAll[k] || 0))
+    .join('');
+
+  const tWrap = document.getElementById('chips-tekstityyp');
+  tWrap.innerHTML = ALL_TEXT_TYPES.filter(t => state.includeNA || t !== 'NA')
+    .map(t => chipHtml('tekstityyp', t, state.tekstityyp.has(t), tOther[t] || 0, tTotAll[t] || 0))
+    .join('');
+
+  bindTooltips(vWrap);
+  bindTooltips(kWrap);
+  bindTooltips(tWrap);
+
+  document.querySelectorAll('.chip').forEach(ch => {
+    ch.addEventListener('click', () => {
+      tooltipEl.style.display = 'none';
+      const grp = ch.getAttribute('data-group');
+      const val = ch.getAttribute('data-val');
+      const targetSet = grp === 'vanus' ? state.vanus
+        : grp === 'tekstityyp' ? state.tekstityyp
+        : (state.levelMode === 'broad' ? state.keeletaseBroad : state.keeletaseExact);
+      if (targetSet.has(val)) targetSet.delete(val);
+      else targetSet.add(val);
+      updateAll();
+    });
+  });
+}
+
+// --- Render KPIs ---
+function renderKPIs(tuples) {
+  const totalAll = RAW_TUPLES.reduce((s, r) => s + r[10], 0);
+  document.getElementById('hdrTotal').textContent = totalAll.toLocaleString('et-EE');
+  const N = tuples.reduce((s, r) => s + r[10], 0);
+
+  const vCnt = {}, tCnt = {}, kCnt = {}, corpCnt = {};
+  let cydCount = 0;
+  for (const r of tuples) {
+    const w = r[10];
+    vCnt[r[0]] = (vCnt[r[0]] || 0) + w;
+    tCnt[r[1]] = (tCnt[r[1]] || 0) + w;
+    const lv = levelOf(r[2]);
+    kCnt[lv] = (kCnt[lv] || 0) + w;
+    corpCnt[r[3]] = (corpCnt[r[3]] || 0) + w;
+    if (r[3] === 'cYDRkpymb') cydCount += w;
+  }
+
+  const topOf = obj => {
+    const ent = Object.entries(obj).sort((a, b) => b[1] - a[1]);
+    return ent.length ? ent[0] : ['--', 0];
+  };
+  const [topV, topVn] = topOf(vCnt);
+  const [topT, topTn] = topOf(tCnt);
+  const [topK, topKn] = topOf(kCnt);
+
+  document.getElementById('kpiGrid').innerHTML = `
+    <div class="kpi-card">
+      <div class="kpi-label">Valitud tekste</div>
+      <div class="kpi-val">${N.toLocaleString('et-EE')}</div>
+      <div class="kpi-sub">${((100 * N) / totalAll).toFixed(1)}% kogu andmestikust (${totalAll.toLocaleString('et-EE')})</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-label">Sagedasim vanusrühm</div>
+      <div class="kpi-val">${esc(topV)}</div>
+      <div class="kpi-sub">${N ? `${topVn.toLocaleString('et-EE')} teksti (${((100 * topVn) / N).toFixed(1)}%)` : 'Andmed puuduvad'}</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-label">Sagedasim tekstitüüp</div>
+      <div class="kpi-val">${esc(topT)}</div>
+      <div class="kpi-sub">${N ? `${topTn.toLocaleString('et-EE')} teksti (${((100 * topTn) / N).toFixed(1)}%)` : 'Andmed puuduvad'}</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-label">Sagedasim keeletase</div>
+      <div class="kpi-val">${esc(topK)}</div>
+      <div class="kpi-sub">${N ? `${topKn.toLocaleString('et-EE')} teksti (${((100 * topKn) / N).toFixed(1)}%)` : 'Andmed puuduvad'}</div>
+    </div>
+  `;
+
+  const noticeEl = document.getElementById('simpsonNotice');
+  if (cydCount > 0 && !state.excludeCyd) {
+    noticeEl.style.display = 'block';
+    noticeEl.innerHTML = `<strong>Metodoloogiline märkus (Simpsoni paradoks):</strong> Praeguses valikus on <strong>${cydCount}</strong> kirjet korpusest <code>cYDRkpymb</code> (peamiselt emakeelsete autorite C2-taseme arvamuslood, sageli vanuses <code>41plus</code> / <code>kuni40</code>). Lülita vasakul sisse <em>"Ainult L2-õppijad"</em>, et näha keeleõppijate mustrit ilma selle mõjuta.`;
+  } else {
+    noticeEl.style.display = 'none';
+  }
+}
+
+// --- Render Statistical Summary Cards ---
+function renderStats(tuples) {
+  const wrap = document.getElementById('statsGrid');
+  const N = tuples.reduce((s, r) => s + r[10], 0);
+  if (N === 0) {
+    wrap.innerHTML = '<div class="empty-state">Valitud filtritele ei vasta ühtegi kirjet.</div>';
+    return;
+  }
+
+  const kOrd = activeLevelOrder();
+  const vOrd = AGE_ORDER.filter(v => state.includeNA || v !== 'NA');
+  const tOrd = ALL_TEXT_TYPES.filter(t => state.includeNA || t !== 'NA');
+
+  const resVK = analyze2D(tuples, r => r[0], r => levelOf(r[2]), vOrd, kOrd);
+  const resTK = analyze2D(tuples, r => r[1], r => levelOf(r[2]), tOrd, kOrd);
+  const resVT = analyze2D(tuples, r => r[1], r => r[0], tOrd, vOrd);
+
+  const ordVK = ordinalStats(
+    resVK.counts,
+    resVK.rKeys.filter(x => x !== 'NA'),
+    resVK.cKeys.filter(x => x !== 'NA')
+  );
+
+  function boxHtml(title, res, ord, uLbl1, uLbl2) {
+    if (res.R < 2 || res.C < 2) {
+      return `
+        <div class="stat-box">
+          <h4>${esc(title)}</h4>
+          <div style="font-size:0.82rem; color:var(--text-mid);">
+            Statistilise seosetesti jaoks on vaja vähemalt 2 kategooriat mõlemas tunnuses (praegu ${res.R} × ${res.C}, n = ${res.N}).
+          </div>
+        </div>
+      `;
+    }
+    return `
+      <div class="stat-box">
+        <h4>${esc(title)} (N = ${res.N.toLocaleString('et-EE')})</h4>
+        <div class="stat-row"><span>Pearsoni χ² (df = ${res.df})</span><span>${res.chi2.toFixed(2)} (p = ${fmtP(res.pChi2)})</span></div>
+        <div class="stat-row"><span>Craméri V (seose tugevus)</span><span>${res.v.toFixed(3)}</span></div>
+        <div class="stat-row"><span>${esc(uLbl1)}</span><span>${(100 * res.uColGivenRow).toFixed(2)}%</span></div>
+        <div class="stat-row"><span>${esc(uLbl2)}</span><span>${(100 * res.uRowGivenCol).toFixed(2)}%</span></div>
+        ${ord ? `<div class="stat-row"><span>Spearmanni ρ / Kendalli τ<sub>b</sub></span><span>${ord.rho >= 0 ? '+' : ''}${ord.rho.toFixed(3)} / ${ord.tauB >= 0 ? '+' : ''}${ord.tauB.toFixed(3)}</span></div>` : ''}
+        <div class="stat-row"><span>Hõredad lahtrid (&lt; 5)</span><span>${res.lt5} / ${res.cells}</span></div>
+      </div>
+    `;
+  }
+
+  wrap.innerHTML =
+    boxHtml('Vanus × Keeletase', resVK, ordVK, 'Theil U(tase | vanus)', 'Theil U(vanus | tase)') +
+    boxHtml('Tekstitüüp × Keeletase', resTK, null, 'Theil U(tase | tekstitüüp)', 'Theil U(tekstitüüp | tase)') +
+    boxHtml('Tekstitüüp × Vanus', resVT, null, 'Theil U(vanus | tekstitüüp)', 'Theil U(tekstitüüp | vanus)');
+}
+
+// --- Chart 1: Horizontal Distributions ---
+function renderDistChart(tuples) {
+  const el = document.getElementById('chartDist');
+  const N = tuples.reduce((s, r) => s + r[10], 0);
+  if (!N) { el.innerHTML = '<div class="empty-state">Andmed puuduvad.</div>'; return; }
+
+  const vCnt = {}, tCnt = {}, kCnt = {};
+  for (const r of tuples) {
+    const w = r[10];
+    vCnt[r[0]] = (vCnt[r[0]] || 0) + w;
+    tCnt[r[1]] = (tCnt[r[1]] || 0) + w;
+    const lv = levelOf(r[2]);
+    kCnt[lv] = (kCnt[lv] || 0) + w;
+  }
+
+  const vItems = AGE_ORDER.filter(k => vCnt[k]).map(k => [k, vCnt[k], '#4f46e5']);
+  const kItems = activeLevelOrder().filter(k => kCnt[k]).map(k => [k, kCnt[k], LEVEL_COLORS[k] || '#059669']);
+  const tItems = Object.entries(tCnt).sort((a, b) => b[1] - a[1]).map(([k, v]) => [k, v, k === 'arvamuslugu' ? '#dc2626' : '#0891b2']);
+
+  const maxRows = Math.max(vItems.length, kItems.length, tItems.length, 4);
+  const W = 1040, rowH = 26, H = Math.max(210, 62 + maxRows * rowH);
+  const cols = [
+    { x: 10, w: 325, title: 'Vanus', items: vItems },
+    { x: 355, w: 325, title: 'Keeletase', items: kItems },
+    { x: 700, w: 330, title: 'Tekstitüüp', items: tItems }
+  ];
+
+  let svg = `<svg viewBox="0 0 ${W} ${H}" xmlns="http://www.w3.org/2000/svg">`;
+  for (const c of cols) {
+    svg += `<rect x="${c.x}" y="4" width="${c.w}" height="${H - 8}" rx="8" fill="#f8fafc" stroke="#e2e8f0"/>`;
+    svg += `<text x="${c.x + 14}" y="26" font-size="13" font-weight="700" fill="#0f172a">${esc(c.title)}</text>`;
+    const maxV = Math.max(...c.items.map(it => it[1]), 1);
+    const bx = c.x + 106, bwMax = c.w - 196;
+    c.items.forEach(([lbl, val, col], idx) => {
+      const y = 44 + idx * rowH;
+      const bw = Math.max(2, bwMax * (val / maxV));
+      const pct = ((100 * val) / N).toFixed(1);
+      const tip = `<strong>${esc(c.title)}: ${esc(lbl)}</strong><br/>Tekste: ${val.toLocaleString('et-EE')} (${pct}%)`;
+      svg += `<g data-tip="${esc(tip)}">`;
+      svg += `<text x="${bx - 8}" y="${y + 14}" text-anchor="end" font-size="11" fill="#334155" font-weight="600">${esc(lbl)}</text>`;
+      svg += `<rect x="${bx}" y="${y + 2}" width="${bw.toFixed(1)}" height="16" rx="3" fill="${col}"/>`;
+      svg += `<text x="${bx + bw + 6}" y="${y + 14}" font-size="10.5" fill="#475569" font-weight="600">${val} (${pct}%)</text>`;
+      svg += `</g>`;
+    });
+  }
+  svg += `</svg>`;
+  el.innerHTML = svg;
+  bindTooltips(el);
+}
+
+// --- Chart 2: Vanus x Keeletase ---
+function renderVKChart(tuples) {
+  const el = document.getElementById('chartVK');
+  const legEl = document.getElementById('vkLegend');
+  const kOrd = activeLevelOrder();
+  const vOrd = AGE_ORDER.filter(v => state.includeNA || v !== 'NA');
+  const res = analyze2D(tuples, r => r[0], r => levelOf(r[2]), vOrd, kOrd);
+
+  if (!res.N || !res.rKeys.length || !res.cKeys.length) {
+    el.innerHTML = '<div class="empty-state">Andmed puuduvad.</div>';
+    legEl.innerHTML = '';
+    return;
+  }
+
+  legEl.innerHTML = res.cKeys.map(k =>
+    `<span class="legend-item"><span class="legend-swatch" style="background:${LEVEL_COLORS[k] || '#64748b'}"></span>${esc(k)}</span>`
+  ).join('');
+
+  const W = 540, H = 330;
+  const cx0 = 56, cy0 = 20, cw = W - 76, ch = 235;
+  const isPct = state.vkMode === 'pct';
+  const maxTot = isPct ? 100 : Math.max(...res.rKeys.map(v => res.rowTot[v]), 1);
+
+  let svg = `<svg viewBox="0 0 ${W} ${H}" xmlns="http://www.w3.org/2000/svg">`;
+  const ticks = isPct ? [0, 25, 50, 75, 100] : [0, Math.round(maxTot * 0.25), Math.round(maxTot * 0.5), Math.round(maxTot * 0.75), maxTot];
+  for (const t of ticks) {
+    const gy = cy0 + ch - ch * (t / maxTot);
+    svg += `<line x1="${cx0}" y1="${gy.toFixed(1)}" x2="${cx0 + cw}" y2="${gy.toFixed(1)}" stroke="#e2e8f0" stroke-dasharray="3,3"/>`;
+    svg += `<text x="${cx0 - 8}" y="${gy + 4}" text-anchor="end" font-size="11" fill="#64748b">${isPct ? t + '%' : t}</text>`;
+  }
+
+  const nBars = res.rKeys.length;
+  const bw = Math.min(76, (cw - 24) / nBars - 16);
+  const gap = (cw - nBars * bw) / (nBars + 1);
+
+  res.rKeys.forEach((v, idx) => {
+    const bx = cx0 + gap + idx * (bw + gap);
+    const tot = res.rowTot[v];
+    let curY = cy0 + ch;
+    res.cKeys.forEach(k => {
+      const cnt = (res.counts[v] && res.counts[v][k]) || 0;
+      if (!cnt) return;
+      const val = isPct ? (100 * cnt) / tot : cnt;
+      const bh = ch * (val / maxTot);
+      curY -= bh;
+      const pct = ((100 * cnt) / tot).toFixed(1);
+      const z = res.adjRes[`${v}|||${k}`] || 0;
+      const tip = `<strong>${esc(v)} × Tase ${esc(k)}</strong><br/>Arv: ${cnt.toLocaleString('et-EE')} / ${tot.toLocaleString('et-EE')} (${pct}%)<br/>Jääk z: ${z >= 0 ? '+' : ''}${z.toFixed(2)}`;
+      svg += `<g data-tip="${esc(tip)}">`;
+      svg += `<rect x="${bx.toFixed(1)}" y="${curY.toFixed(1)}" width="${bw.toFixed(1)}" height="${bh.toFixed(1)}" fill="${LEVEL_COLORS[k] || '#64748b'}"/>`;
+      if (bh >= 18) {
+        const lbl = isPct ? `${Math.round(val)}%` : `${cnt}`;
+        svg += `<text x="${(bx + bw / 2).toFixed(1)}" y="${(curY + bh / 2 + 4).toFixed(1)}" text-anchor="middle" font-size="10.5" font-weight="700" fill="#ffffff">${lbl}</text>`;
+      }
+      svg += `</g>`;
+    });
+    svg += `<text x="${(bx + bw / 2).toFixed(1)}" y="${cy0 + ch + 18}" text-anchor="middle" font-size="12" font-weight="600" fill="#0f172a">${esc(v)}</text>`;
+    svg += `<text x="${(bx + bw / 2).toFixed(1)}" y="${cy0 + ch + 34}" text-anchor="middle" font-size="10.5" fill="#64748b">n=${tot}</text>`;
+  });
+  svg += `</svg>`;
+  el.innerHTML = svg;
+  bindTooltips(el);
+}
+
+// --- Chart 3: Background characteristics ---
+function renderBackgroundChart(tuples) {
+  const el = document.getElementById('chartBackground');
+  const N = tuples.reduce((s, r) => s + r[10], 0);
+  if (!N) { el.innerHTML = '<div class="empty-state">Andmed puuduvad.</div>'; return; }
+
+  function countField(idx, limit = 6) {
+    const c = {};
+    for (const r of tuples) c[r[idx]] = (c[r[idx]] || 0) + r[10];
+    return Object.entries(c).sort((a, b) => b[1] - a[1]).slice(0, limit);
+  }
+
+  const emakeel = countField(9, 6);
+  const haridus = countField(6, 5);
+  const sugu = countField(5, 4);
+  const abiv = countField(7, 4);
+
+  const blocks = [
+    { x: 10, y: 10, w: 255, h: 175, title: 'Emakeel (top 6)', items: emakeel, col: '#2563eb' },
+    { x: 278, y: 10, w: 255, h: 175, title: 'Haridus', items: haridus, col: '#0d9488' },
+    { x: 10, y: 196, w: 255, h: 130, title: 'Sugu', items: sugu, col: '#7c3aed' },
+    { x: 278, y: 196, w: 255, h: 130, title: 'Abivahendid', items: abiv, col: '#d97706' }
+  ];
+
+  const W = 543, H = 335;
+  let svg = `<svg viewBox="0 0 ${W} ${H}" xmlns="http://www.w3.org/2000/svg">`;
+  for (const b of blocks) {
+    svg += `<rect x="${b.x}" y="${b.y}" width="${b.w}" height="${b.h}" rx="8" fill="#f8fafc" stroke="#e2e8f0"/>`;
+    svg += `<text x="${b.x + 12}" y="${b.y + 22}" font-size="12" font-weight="700" fill="#0f172a">${esc(b.title)}</text>`;
+    const maxV = Math.max(...b.items.map(x => x[1]), 1);
+    const bx = b.x + 74, bwMax = b.w - 145;
+    b.items.forEach(([lbl, val], idx) => {
+      const y = b.y + 34 + idx * 22;
+      const bw = Math.max(2, bwMax * (val / maxV));
+      const pct = ((100 * val) / N).toFixed(1);
+      const tip = `<strong>${esc(b.title)}: ${esc(lbl)}</strong><br/>Tekste: ${val.toLocaleString('et-EE')} (${pct}%)`;
+      svg += `<g data-tip="${esc(tip)}">`;
+      svg += `<text x="${bx - 6}" y="${y + 12}" text-anchor="end" font-size="10.5" fill="#334155">${esc(lbl)}</text>`;
+      svg += `<rect x="${bx}" y="${y + 2}" width="${bw.toFixed(1)}" height="13" rx="3" fill="${lbl === 'NA' ? '#94a3b8' : b.col}"/>`;
+      svg += `<text x="${bx + bw + 5}" y="${y + 12}" font-size="10" fill="#475569" font-weight="600">${pct}%</text>`;
+      svg += `</g>`;
+    });
+  }
+  svg += `</svg>`;
+  el.innerHTML = svg;
+  bindTooltips(el);
+}
+
+// --- Chart 4: Tekstityyp x Keeletase + Residuals Heatmap ---
+function renderTKChart(tuples) {
+  const el = document.getElementById('chartTK');
+  const kOrd = activeLevelOrder();
+  const tOrd = ALL_TEXT_TYPES.filter(t => state.includeNA || t !== 'NA');
+  const res = analyze2D(tuples, r => r[1], r => levelOf(r[2]), tOrd, kOrd);
+
+  if (!res.N || !res.rKeys.length || !res.cKeys.length) {
+    el.innerHTML = '<div class="empty-state">Andmed puuduvad.</div>';
+    return;
+  }
+
+  const rowH = 34;
+  const startY = 48;
+  const W = 1040, H = Math.max(150, startY + res.rKeys.length * rowH + 20);
+  const barX = 125, barW = 420;
+  const hmX = 625, cellW = Math.min(78, Math.floor((W - hmX - 20) / res.cKeys.length));
+
+  let svg = `<svg viewBox="0 0 ${W} ${H}" xmlns="http://www.w3.org/2000/svg">`;
+  svg += `<text x="${barX}" y="22" font-size="12.5" font-weight="700" fill="#0f172a">Tasemete jaotus tekstitüüpides (100%)</text>`;
+  svg += `<text x="${hmX}" y="22" font-size="12.5" font-weight="700" fill="#0f172a">Korrigeeritud jäägid z</text>`;
+
+  res.cKeys.forEach((k, ci) => {
+    svg += `<text x="${hmX + ci * cellW + cellW / 2}" y="40" text-anchor="middle" font-size="11" font-weight="700" fill="#334155">${esc(k)}</text>`;
+  });
+
+  res.rKeys.forEach((t, ri) => {
+    const ry = startY + ri * rowH;
+    const tot = res.rowTot[t];
+    svg += `<text x="${barX - 10}" y="${ry + 18}" text-anchor="end" font-size="11.5" font-weight="600" fill="#0f172a">${esc(t)}</text>`;
+
+    let curX = barX;
+    res.cKeys.forEach(k => {
+      const cnt = (res.counts[t] && res.counts[t][k]) || 0;
+      if (!cnt) return;
+      const frac = cnt / tot;
+      const sw = barW * frac;
+      const pct = (100 * frac).toFixed(1);
+      const tip = `<strong>${esc(t)} × ${esc(k)}</strong><br/>Arv: ${cnt} / ${tot} (${pct}%)`;
+      svg += `<g data-tip="${esc(tip)}">`;
+      svg += `<rect x="${curX.toFixed(1)}" y="${ry + 3}" width="${sw.toFixed(1)}" height="22" fill="${LEVEL_COLORS[k] || '#64748b'}"/>`;
+      if (sw >= 30) {
+        svg += `<text x="${(curX + sw / 2).toFixed(1)}" y="${ry + 18}" text-anchor="middle" font-size="10" font-weight="700" fill="#ffffff">${Math.round(100 * frac)}%</text>`;
+      }
+      svg += `</g>`;
+      curX += sw;
+    });
+    svg += `<text x="${barX + barW + 8}" y="${ry + 18}" font-size="11" fill="#475569">n=${tot}</text>`;
+
+    res.cKeys.forEach((k, ci) => {
+      const cnt = (res.counts[t] && res.counts[t][k]) || 0;
+      const z = res.adjRes[`${t}|||${k}`] || 0;
+      const cx = hmX + ci * cellW;
+      const bg = zColor(z, 14);
+      const tc = Math.abs(z) > 8 ? '#ffffff' : '#0f172a';
+      const sig = Math.abs(z) >= 1.96 ? '*' : '';
+      const tip = `<strong>${esc(t)} × ${esc(k)}</strong><br/>Vaadeldud: ${cnt} / ${tot} (${((100 * cnt) / tot).toFixed(1)}%)<br/>Korrigeeritud jääk z = ${z >= 0 ? '+' : ''}${z.toFixed(2)}`;
+      svg += `<g data-tip="${esc(tip)}">`;
+      svg += `<rect x="${cx + 2}" y="${ry + 1}" width="${cellW - 4}" height="26" rx="4" fill="${bg}" stroke="#cbd5e1" stroke-width="0.7"/>`;
+      svg += `<text x="${cx + cellW / 2}" y="${ry + 18}" text-anchor="middle" font-size="10.5" font-weight="600" fill="${tc}">${z >= 0 ? '+' : ''}${z.toFixed(1)}${sig}</text>`;
+      svg += `</g>`;
+    });
+  });
+
+  svg += `</svg>`;
+  el.innerHTML = svg;
+  bindTooltips(el);
+}
+
+// --- Chart 5: Tekstityyp x Vanus Bubble Matrix ---
+function renderVTChart(tuples) {
+  const el = document.getElementById('chartVT');
+  const vOrd = AGE_ORDER.filter(v => state.includeNA || v !== 'NA');
+  const tOrd = ALL_TEXT_TYPES.filter(t => state.includeNA || t !== 'NA');
+  const res = analyze2D(tuples, r => r[1], r => r[0], tOrd, vOrd);
+
+  if (!res.N || !res.rKeys.length || !res.cKeys.length) {
+    el.innerHTML = '<div class="empty-state">Andmed puuduvad.</div>';
+    return;
+  }
+
+  let maxCnt = 1;
+  for (const t of res.rKeys) {
+    for (const v of res.cKeys) {
+      const c = (res.counts[t] && res.counts[t][v]) || 0;
+      if (c > maxCnt) maxCnt = c;
+    }
+  }
+
+  const gridX = 145, colW = Math.min(185, Math.floor((980 - gridX - 80) / res.cKeys.length));
+  const rowH = 38, gridY = 44;
+  const W = gridX + res.cKeys.length * colW + 90;
+  const H = gridY + res.rKeys.length * rowH + 20;
+
+  let svg = `<svg viewBox="0 0 ${W} ${H}" xmlns="http://www.w3.org/2000/svg">`;
+  res.cKeys.forEach((v, ci) => {
+    const cx = gridX + ci * colW + colW / 2;
+    svg += `<text x="${cx}" y="24" text-anchor="middle" font-size="12" font-weight="700" fill="#0f172a">${esc(v)}</text>`;
+  });
+  svg += `<text x="${gridX + res.cKeys.length * colW + 40}" y="24" text-anchor="middle" font-size="12" font-weight="700" fill="#0f172a">Kokku</text>`;
+
+  res.rKeys.forEach((t, ri) => {
+    const ry = gridY + ri * rowH + rowH / 2;
+    if (ri % 2 === 0) {
+      svg += `<rect x="8" y="${gridY + ri * rowH}" width="${W - 16}" height="${rowH}" fill="#f8fafc" rx="4"/>`;
+    }
+    svg += `<text x="${gridX - 12}" y="${ry + 4}" text-anchor="end" font-size="11.5" font-weight="600" fill="#0f172a">${esc(t)}</text>`;
+
+    res.cKeys.forEach((v, ci) => {
+      const cx = gridX + ci * colW + colW / 2;
+      const cnt = (res.counts[t] && res.counts[t][v]) || 0;
+      const z = res.adjRes[`${t}|||${v}`] || 0;
+      if (cnt > 0) {
+        const rad = 4 + 14 * Math.sqrt(cnt / maxCnt);
+        const bg = zColor(z, 14);
+        const pct = ((100 * cnt) / res.rowTot[t]).toFixed(1);
+        const tip = `<strong>${esc(t)} × ${esc(v)}</strong><br/>Tekste: ${cnt} / ${res.rowTot[t]} (${pct}%)<br/>Korrigeeritud jääk z = ${z >= 0 ? '+' : ''}${z.toFixed(2)}`;
+        svg += `<g data-tip="${esc(tip)}">`;
+        svg += `<circle cx="${cx}" cy="${ry}" r="${rad.toFixed(1)}" fill="${bg}" stroke="#334155" stroke-width="0.9"/>`;
+        svg += `<text x="${(cx + rad + 5).toFixed(1)}" y="${ry + 4}" font-size="10.5" fill="#334155" font-weight="600">${cnt}</text>`;
+        svg += `</g>`;
+      } else {
+        svg += `<text x="${cx}" y="${ry + 4}" text-anchor="middle" font-size="10" fill="#94a3b8">0</text>`;
+      }
+    });
+
+    svg += `<text x="${gridX + res.cKeys.length * colW + 40}" y="${ry + 4}" text-anchor="middle" font-size="11" font-weight="700" fill="#475569">${res.rowTot[t]}</text>`;
+  });
+
+  svg += `</svg>`;
+  el.innerHTML = svg;
+  bindTooltips(el);
+}
+
+// --- Chart 6 / Cross Table ---
+let lastTableData = null;
+
+function renderCrossTable(tuples) {
+  const wrap = document.getElementById('crossTableWrap');
+  const kOrd = activeLevelOrder();
+  const vOrd = AGE_ORDER.filter(v => state.includeNA || v !== 'NA');
+  const tOrd = ALL_TEXT_TYPES.filter(t => state.includeNA || t !== 'NA');
+
+  let res, rowLbl;
+  if (state.tableMode === 'vk') {
+    res = analyze2D(tuples, r => r[0], r => levelOf(r[2]), vOrd, kOrd);
+    rowLbl = 'Vanus';
+  } else if (state.tableMode === 'tk') {
+    res = analyze2D(tuples, r => r[1], r => levelOf(r[2]), tOrd, kOrd);
+    rowLbl = 'Tekstitüüp';
+  } else {
+    res = analyze2D(tuples, r => r[1], r => r[0], tOrd, vOrd);
+    rowLbl = 'Tekstitüüp';
+  }
+
+  lastTableData = { res, rowLbl };
+  if (!res.N) {
+    wrap.innerHTML = '<div class="empty-state">Valitud filtritele ei vasta ühtegi kirjet.</div>';
+    return;
+  }
+
+  let html = `<table><thead><tr><th>${esc(rowLbl)}</th>`;
+  for (const ck of res.cKeys) html += `<th>${esc(ck)}</th>`;
+  html += `<th>Kokku</th></tr></thead><tbody>`;
+
+  for (const rk of res.rKeys) {
+    const tot = res.rowTot[rk];
+    html += `<tr><td>${esc(rk)}</td>`;
+    for (const ck of res.cKeys) {
+      const cnt = (res.counts[rk] && res.counts[rk][ck]) || 0;
+      const pct = tot ? ((100 * cnt) / tot).toFixed(1) : '0.0';
+      html += `<td>${cnt.toLocaleString('et-EE')} <span style="color:#64748b;font-size:0.76rem">(${pct}%)</span></td>`;
+    }
+    html += `<td><strong>${tot.toLocaleString('et-EE')}</strong></td></tr>`;
+  }
+
+  html += `<tr><td>Kokku</td>`;
+  for (const ck of res.cKeys) {
+    const ct = res.colTot[ck] || 0;
+    const pct = res.N ? ((100 * ct) / res.N).toFixed(1) : '0.0';
+    html += `<td>${ct.toLocaleString('et-EE')} <span style="color:#64748b;font-size:0.76rem">(${pct}%)</span></td>`;
+  }
+  html += `<td>${res.N.toLocaleString('et-EE')}</td></tr></tbody></table>`;
+  wrap.innerHTML = html;
+}
+
+// --- Master update ---
+function updateAll() {
+  renderChips();
+  const tuples = getFilteredTuples();
+  renderKPIs(tuples);
+  renderStats(tuples);
+  renderDistChart(tuples);
+  renderVKChart(tuples);
+  renderBackgroundChart(tuples);
+  renderTKChart(tuples);
+  renderVTChart(tuples);
+  renderCrossTable(tuples);
+}
+
+// --- Controls binding ---
+document.getElementById('chkExcludeCyd').addEventListener('change', e => {
+  state.excludeCyd = e.target.checked;
+  updateAll();
+});
+
+document.getElementById('chkIncludeNA').addEventListener('change', e => {
+  state.includeNA = e.target.checked;
+  if (state.includeNA) {
+    state.vanus.add('NA');
+    state.tekstityyp.add('NA');
+    state.keeletaseBroad.add('NA');
+    state.keeletaseExact.add('NA');
+  } else {
+    state.vanus.delete('NA');
+    state.tekstityyp.delete('NA');
+    state.keeletaseBroad.delete('NA');
+    state.keeletaseExact.delete('NA');
+  }
+  updateAll();
+});
+
+document.querySelectorAll('[data-select-all]').forEach(btn => {
+  btn.addEventListener('click', () => {
+    const grp = btn.getAttribute('data-select-all');
+    if (grp === 'vanus') {
+      AGE_ORDER.filter(x => state.includeNA || x !== 'NA').forEach(x => state.vanus.add(x));
+    } else if (grp === 'tekstityyp') {
+      ALL_TEXT_TYPES.filter(x => state.includeNA || x !== 'NA').forEach(x => state.tekstityyp.add(x));
+    } else {
+      if (state.levelMode === 'broad') BROAD_ORDER.filter(x => state.includeNA || x !== 'NA').forEach(x => state.keeletaseBroad.add(x));
+      else EXACT_LEVEL_ORDER.filter(x => state.includeNA || x !== 'NA').forEach(x => state.keeletaseExact.add(x));
+    }
+    updateAll();
+  });
+});
+
+document.querySelectorAll('[data-clear]').forEach(btn => {
+  btn.addEventListener('click', () => {
+    const grp = btn.getAttribute('data-clear');
+    if (grp === 'vanus') state.vanus.clear();
+    else if (grp === 'tekstityyp') state.tekstityyp.clear();
+    else if (state.levelMode === 'broad') state.keeletaseBroad.clear();
+    else state.keeletaseExact.clear();
+    updateAll();
+  });
+});
+
+document.querySelectorAll('[data-lvl-mode]').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('[data-lvl-mode]').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    state.levelMode = btn.getAttribute('data-lvl-mode');
+    updateAll();
+  });
+});
+
+document.querySelectorAll('[data-vk-mode]').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('[data-vk-mode]').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    state.vkMode = btn.getAttribute('data-vk-mode');
+    renderVKChart(getFilteredTuples());
+  });
+});
+
+document.querySelectorAll('[data-tbl]').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('[data-tbl]').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    state.tableMode = btn.getAttribute('data-tbl');
+    renderCrossTable(getFilteredTuples());
+  });
+});
+
+document.getElementById('btnReset').addEventListener('click', () => {
+  state.excludeCyd = false;
+  state.includeNA = false;
+  state.levelMode = 'broad';
+  state.vkMode = 'pct';
+  state.tableMode = 'vk';
+  document.getElementById('chkExcludeCyd').checked = false;
+  document.getElementById('chkIncludeNA').checked = false;
+  document.querySelectorAll('[data-lvl-mode]').forEach(b => b.classList.toggle('active', b.getAttribute('data-lvl-mode') === 'broad'));
+  document.querySelectorAll('[data-vk-mode]').forEach(b => b.classList.toggle('active', b.getAttribute('data-vk-mode') === 'pct'));
+  document.querySelectorAll('[data-tbl]').forEach(b => b.classList.toggle('active', b.getAttribute('data-tbl') === 'vk'));
+  state.vanus = new Set(['kuni18', 'kuni26', 'kuni40', '41plus']);
+  state.tekstityyp = new Set(ALL_TEXT_TYPES.filter(t => t !== 'NA'));
+  state.keeletaseBroad = new Set(['A', 'B', 'C']);
+  state.keeletaseExact = new Set(['A', 'A1', 'A2', 'B', 'B1', 'B2', 'C', 'C1', 'C2']);
+  updateAll();
+});
+
+document.getElementById('btnExportCsv').addEventListener('click', () => {
+  if (!lastTableData || !lastTableData.res.N) return;
+  const { res, rowLbl } = lastTableData;
+  const lines = [[rowLbl, ...res.cKeys, 'Kokku'].join(',')];
+  for (const rk of res.rKeys) {
+    lines.push([rk, ...res.cKeys.map(ck => (res.counts[rk] && res.counts[rk][ck]) || 0), res.rowTot[rk]].join(','));
+  }
+  lines.push(['Kokku', ...res.cKeys.map(ck => res.colTot[ck] || 0), res.N].join(','));
+  const blob = new Blob([lines.join('\n')], { type: 'text/csv;charset=utf-8;' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = `risttabel_${state.tableMode}.csv`;
+  a.click();
+});
+
+// Optional user file upload of dokmeta.txt
+document.getElementById('fileInput').addEventListener('change', e => {
+  const file = e.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = ev => {
+    const text = ev.target.result;
+    const lines = text.split(/\r?\n/).filter(l => l.trim() !== '');
+    if (lines.length < 2) return;
+    const hdr = lines[0].split(',').map(h => h.trim());
+    const idx = name => hdr.indexOf(name);
+    const iv = idx('vanus'), it = idx('tekstityyp'), ik = idx('keeletase');
+    const ic = idx('korpus'), il = idx('tekstikeel'), isg = idx('sugu');
+    const ih = idx('haridus'), ia = idx('abivahendid'), iel = idx('elukoht'), iem = idx('emakeel');
+    if (iv < 0 || it < 0 || ik < 0) {
+      alert('Failist ei leitud veerge vanus, tekstityyp, keeletase.');
+      return;
+    }
+    const nv = v => (!v || v === 'NULL' || v === 'NA') ? 'NA' : v.trim();
+    const map = new Map();
+    for (let i = 1; i < lines.length; i++) {
+      const cols = lines[i].split(',');
+      const key = [
+        nv(cols[iv]), nv(cols[it]), nv(cols[ik]),
+        ic >= 0 ? nv(cols[ic]) : 'NA',
+        il >= 0 ? nv(cols[il]) : 'NA',
+        isg >= 0 ? nv(cols[isg]) : 'NA',
+        ih >= 0 ? nv(cols[ih]) : 'NA',
+        ia >= 0 ? nv(cols[ia]) : 'NA',
+        iel >= 0 ? nv(cols[iel]) : 'NA',
+        iem >= 0 ? nv(cols[iem]) : 'NA'
+      ];
+      const ks = key.join('\u0001');
+      const prev = map.get(ks);
+      if (prev) prev[10]++;
+      else map.set(ks, [...key, 1]);
+    }
+    RAW_TUPLES = Array.from(map.values());
+    initTextTypes();
+    document.getElementById('btnReset').click();
+  };
+  reader.readAsText(file, 'utf-8');
+});
+
+initTextTypes();
+updateAll();
+</script>
+</body>
+</html>
