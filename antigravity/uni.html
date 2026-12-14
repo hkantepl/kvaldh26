@@ -1,0 +1,1280 @@
+<!DOCTYPE html>
+<html lang="et">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Une-, tervise- ja elustiiliandmete uurija</title>
+  <style>
+    :root {
+      --bg: #f1f5f9;
+      --surface: #ffffff;
+      --surface-alt: #f8fafc;
+      --border: #e2e8f0;
+      --border-strong: #cbd5e1;
+      --text: #0f172a;
+      --text-mid: #475569;
+      --text-light: #64748b;
+      --primary: #2563eb;
+      --primary-soft: #eff6ff;
+      --teal: #0d9488;
+      --amber: #d97706;
+      --red: #dc2626;
+      --indigo: #4f46e5;
+      --radius: 12px;
+      --shadow: 0 1px 3px rgba(15, 23, 42, 0.06), 0 1px 2px rgba(15, 23, 42, 0.04);
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+    }
+
+    header {
+      background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);
+      color: #ffffff;
+      padding: 22px 32px;
+      border-bottom: 1px solid #334155;
+    }
+
+    .header-inner {
+      max-width: 1460px;
+      margin: 0 auto;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 16px;
+    }
+
+    header h1 { margin: 0 0 4px 0; font-size: 1.48rem; font-weight: 700; letter-spacing: -0.02em; }
+    header p { margin: 0; font-size: 0.9rem; color: #cbd5e1; }
+
+    .header-actions { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 8px 14px;
+      border-radius: 8px;
+      border: 1px solid var(--border-strong);
+      background: var(--surface);
+      color: var(--text);
+      font-size: 0.85rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    .btn:hover { background: #f8fafc; border-color: #94a3b8; }
+    .btn-dark { background: rgba(255,255,255,0.1); border-color: rgba(255,255,255,0.25); color: #ffffff; }
+    .btn-dark:hover { background: rgba(255,255,255,0.18); }
+    .btn-sm { padding: 4px 10px; font-size: 0.78rem; border-radius: 6px; }
+
+    .container {
+      max-width: 1460px;
+      margin: 24px auto;
+      padding: 0 24px 48px;
+      display: grid;
+      grid-template-columns: 340px 1fr;
+      gap: 22px;
+      align-items: start;
+    }
+    @media (max-width: 1080px) { .container { grid-template-columns: 1fr; } }
+
+    .sidebar {
+      position: sticky;
+      top: 18px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 18px;
+      box-shadow: var(--shadow);
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      max-height: calc(100vh - 36px);
+      overflow-y: auto;
+    }
+    @media (max-width: 1080px) { .sidebar { position: static; max-height: none; } }
+
+    .filter-block { border-bottom: 1px solid var(--border); padding-bottom: 14px; }
+    .filter-block:last-child { border-bottom: none; padding-bottom: 0; }
+
+    .filter-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 8px;
+    }
+    .filter-title { font-size: 0.9rem; font-weight: 700; color: var(--text); }
+    .filter-links { display: flex; gap: 8px; font-size: 0.75rem; }
+    .filter-links button {
+      background: none; border: none; padding: 0; color: var(--primary); cursor: pointer; font-weight: 600;
+    }
+    .filter-links button:hover { text-decoration: underline; }
+
+    .chips { display: flex; flex-wrap: wrap; gap: 6px; }
+    .chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 5px 10px;
+      border-radius: 999px;
+      border: 1px solid var(--border-strong);
+      background: var(--surface-alt);
+      color: var(--text-mid);
+      font-size: 0.79rem;
+      font-weight: 500;
+      cursor: pointer;
+      user-select: none;
+      transition: all 0.12s ease;
+    }
+    .chip:hover { border-color: var(--primary); color: var(--text); }
+    .chip.active { background: var(--primary-soft); border-color: var(--primary); color: #1e40af; font-weight: 600; }
+    .chip .cnt {
+      display: inline-flex; align-items: center; gap: 2px;
+      font-size: 0.71rem; font-variant-numeric: tabular-nums;
+      background: rgba(15, 23, 42, 0.06); padding: 1px 6px; border-radius: 999px;
+    }
+    .chip.active .cnt { background: rgba(37, 99, 235, 0.14); }
+    .chip .cnt-match { font-weight: 700; color: var(--text); }
+    .chip.active .cnt-match { color: #1e3a8a; }
+    .chip .cnt-sep, .chip .cnt-tot { color: var(--text-light); font-weight: 500; }
+    .chip.zero-match { opacity: 0.56; border-style: dashed; }
+    .chip.zero-match .cnt-match { color: #b91c1c; }
+
+    .toggle-row {
+      display: flex; align-items: flex-start; gap: 8px;
+      font-size: 0.82rem; color: var(--text-mid); margin-top: 8px; cursor: pointer;
+    }
+    .toggle-row input { margin-top: 3px; cursor: pointer; accent-color: var(--primary); }
+
+    .cnt-legend {
+      font-size: 0.75rem; color: var(--text-mid);
+      background: var(--surface-alt); border: 1px solid var(--border);
+      border-radius: 8px; padding: 8px 10px; margin-top: 8px; line-height: 1.4;
+    }
+
+    .range-group { display: flex; flex-direction: column; gap: 10px; }
+    .range-item { font-size: 0.8rem; }
+    .range-top { display: flex; justify-content: space-between; font-weight: 600; margin-bottom: 4px; color: var(--text-mid); }
+    .range-inputs { display: grid; grid-template-columns: 1fr auto 1fr; gap: 6px; align-items: center; }
+    .range-inputs input[type="number"] {
+      width: 100%; padding: 5px 8px; border: 1px solid var(--border-strong); border-radius: 6px;
+      font-size: 0.82rem; font-variant-numeric: tabular-nums;
+    }
+
+    .seg-control {
+      display: inline-flex; background: var(--bg); padding: 3px; border-radius: 8px; border: 1px solid var(--border);
+    }
+    .seg-control button {
+      border: none; background: transparent; padding: 5px 10px; font-size: 0.78rem;
+      font-weight: 600; color: var(--text-mid); border-radius: 6px; cursor: pointer;
+    }
+    .seg-control button.active { background: var(--surface); color: var(--text); box-shadow: 0 1px 2px rgba(0,0,0,0.08); }
+
+    .main { display: flex; flex-direction: column; gap: 20px; min-width: 0; }
+    .kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 14px; }
+    .kpi-card {
+      background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
+      padding: 16px 18px; box-shadow: var(--shadow);
+    }
+    .kpi-label { font-size: 0.76rem; font-weight: 600; color: var(--text-light); text-transform: uppercase; letter-spacing: 0.03em; }
+    .kpi-val { font-size: 1.5rem; font-weight: 700; color: var(--text); margin: 4px 0 2px; }
+    .kpi-sub { font-size: 0.8rem; color: var(--text-mid); }
+
+    .card {
+      background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
+      padding: 20px; box-shadow: var(--shadow);
+    }
+    .card-head {
+      display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-start; gap: 12px; margin-bottom: 14px;
+    }
+    .card-title { font-size: 1.05rem; font-weight: 700; margin: 0; }
+    .card-sub { font-size: 0.84rem; color: var(--text-mid); margin: 3px 0 0; }
+
+    .stats-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(270px, 1fr)); gap: 14px; }
+    .stat-box { background: var(--surface-alt); border: 1px solid var(--border); border-radius: 10px; padding: 14px 16px; }
+    .stat-box h4 { margin: 0 0 8px 0; font-size: 0.9rem; color: var(--text); }
+    .stat-row { display: flex; justify-content: space-between; font-size: 0.82rem; padding: 3px 0; border-bottom: 1px dashed #e2e8f0; }
+    .stat-row:last-child { border-bottom: none; }
+    .stat-row span:first-child { color: var(--text-mid); }
+    .stat-row span:last-child { font-weight: 600; color: var(--text); font-variant-numeric: tabular-nums; }
+
+    .charts-2col { display: grid; grid-template-columns: repeat(auto-fit, minmax(460px, 1fr)); gap: 20px; }
+    @media (max-width: 600px) { .charts-2col { grid-template-columns: 1fr; } }
+
+    .svg-wrap { width: 100%; overflow-x: auto; }
+    .svg-wrap svg { display: block; width: 100%; height: auto; }
+
+    .table-wrap { overflow-x: auto; border: 1px solid var(--border); border-radius: 8px; max-height: 430px; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.82rem; font-variant-numeric: tabular-nums; }
+    th, td {
+      padding: 8px 10px; border-bottom: 1px solid var(--border); border-right: 1px solid var(--border);
+      text-align: right; white-space: nowrap;
+    }
+    th:first-child, td:first-child { text-align: left; font-weight: 600; position: sticky; left: 0; background: var(--surface); }
+    th { background: var(--surface-alt); font-weight: 700; color: var(--text); position: sticky; top: 0; z-index: 2; }
+    th:first-child { z-index: 3; }
+    th:last-child, td:last-child { border-right: none; }
+
+    .notice {
+      padding: 12px 14px; border-radius: 8px; background: #eff6ff;
+      border: 1px solid #bfdbfe; color: #1e3a8a; font-size: 0.84rem;
+    }
+
+    .tooltip {
+      position: fixed; pointer-events: none; background: rgba(15, 23, 42, 0.94); color: #ffffff;
+      padding: 8px 11px; border-radius: 8px; font-size: 0.78rem; line-height: 1.4;
+      box-shadow: 0 8px 20px rgba(15, 23, 42, 0.25); z-index: 9999; display: none; max-width: 280px;
+    }
+
+    .legend-row { display: flex; flex-wrap: wrap; gap: 14px; font-size: 0.8rem; color: var(--text-mid); align-items: center; }
+    .legend-item { display: inline-flex; align-items: center; gap: 6px; }
+    .legend-swatch { width: 12px; height: 12px; border-radius: 3px; display: inline-block; }
+    .empty-state { text-align: center; padding: 36px 20px; color: var(--text-mid); font-size: 0.95rem; }
+  </style>
+</head>
+<body>
+
+<header>
+  <div class="header-inner">
+    <div>
+      <h1>Une-, tervise- ja elustiiliandmete interaktiivne uurija</h1>
+      <p>Uuri une kestuse, une kvaliteedi, stressitaseme, tervisenäitajate ja unehäirete seoseid (N = <span id="hdrTotal">374</span>, 132 unikaalset profiili)</p>
+    </div>
+    <div class="header-actions">
+      <label class="btn btn-dark" title="Laadi soovi korral teine sama struktuuriga CSV fail">
+        Laadi CSV
+        <input type="file" id="fileInput" accept=".csv,.txt" style="display:none" />
+      </label>
+      <button class="btn btn-dark" id="btnReset">Taasta vaikimisi filtrid</button>
+    </div>
+  </div>
+</header>
+
+<div class="container">
+  <aside class="sidebar">
+    <div class="filter-block">
+      <div class="filter-head"><span class="filter-title">Andmestiku seaded</span></div>
+      <label class="toggle-row">
+        <input type="checkbox" id="chkUniqueOnly" />
+        <span><strong>Ainult unikaalsed profiilid (132)</strong> — eemaldab identsed korduvread</span>
+      </label>
+      <label class="toggle-row">
+        <input type="checkbox" id="chkMergeBMI" />
+        <span>Ühenda <code>Normal</code> ja <code>Normal Weight</code> üheks rühmaks</span>
+      </label>
+      <div class="cnt-legend">
+        <strong>Loendurid (<code>arvestatud / üldse</code>):</strong><br/>
+        <strong>arvestatud</strong> = vastab muudele aktiivsetele filtritele;<br/>
+        <strong>üldse</strong> = selle väärtusega kirjeid kogu tabelis.
+      </div>
+    </div>
+
+    <div class="filter-block">
+      <div class="filter-head">
+        <span class="filter-title">1. Unehäire (<code>Sleep Disorder</code>)</span>
+        <div class="filter-links">
+          <button type="button" data-select-all="disorder">Kõik</button>
+          <button type="button" data-clear="disorder">Tühjenda</button>
+        </div>
+      </div>
+      <div class="chips" id="chips-disorder"></div>
+    </div>
+
+    <div class="filter-block">
+      <div class="filter-head">
+        <span class="filter-title">2. KMI kategooria (<code>BMI Category</code>)</span>
+        <div class="filter-links">
+          <button type="button" data-select-all="bmi">Kõik</button>
+          <button type="button" data-clear="bmi">Tühjenda</button>
+        </div>
+      </div>
+      <div class="chips" id="chips-bmi"></div>
+    </div>
+
+    <div class="filter-block">
+      <div class="filter-head">
+        <span class="filter-title">3. Sugu (<code>Gender</code>)</span>
+        <div class="filter-links">
+          <button type="button" data-select-all="gender">Kõik</button>
+          <button type="button" data-clear="gender">Tühjenda</button>
+        </div>
+      </div>
+      <div class="chips" id="chips-gender"></div>
+    </div>
+
+    <div class="filter-block">
+      <div class="filter-head">
+        <span class="filter-title">4. Amet (<code>Occupation</code>)</span>
+        <div class="filter-links">
+          <button type="button" data-select-all="occupation">Kõik</button>
+          <button type="button" data-clear="occupation">Tühjenda</button>
+        </div>
+      </div>
+      <div class="chips" id="chips-occupation"></div>
+    </div>
+
+    <div class="filter-block">
+      <div class="filter-head"><span class="filter-title">5. Arvulised vahemikud</span></div>
+      <div class="range-group">
+        <div class="range-item">
+          <div class="range-top"><span>Vanus (aastat)</span><span id="lblAgeRange">27–59</span></div>
+          <div class="range-inputs">
+            <input type="number" id="minAge" min="27" max="59" step="1" value="27" />
+            <span>–</span>
+            <input type="number" id="maxAge" min="27" max="59" step="1" value="59" />
+          </div>
+        </div>
+        <div class="range-item">
+          <div class="range-top"><span>Une kestus (tundi)</span><span id="lblSleepRange">5.8–8.5</span></div>
+          <div class="range-inputs">
+            <input type="number" id="minSleep" min="5.8" max="8.5" step="0.1" value="5.8" />
+            <span>–</span>
+            <input type="number" id="maxSleep" min="5.8" max="8.5" step="0.1" value="8.5" />
+          </div>
+        </div>
+        <div class="range-item">
+          <div class="range-top"><span>Stressitase (3–8)</span><span id="lblStressRange">3–8</span></div>
+          <div class="range-inputs">
+            <input type="number" id="minStress" min="3" max="8" step="1" value="3" />
+            <span>–</span>
+            <input type="number" id="maxStress" min="3" max="8" step="1" value="8" />
+          </div>
+        </div>
+      </div>
+    </div>
+  </aside>
+
+  <main class="main">
+    <section class="kpi-grid" id="kpiGrid"></section>
+
+    <div id="dupNotice" class="notice"></div>
+
+    <section class="card">
+      <div class="card-head">
+        <div>
+          <h2 class="card-title">Statistilised näitajad ja seosed valitud alamhulgal</h2>
+          <p class="card-sub">Pearsoni r, Spearmanni ρ, ühesuunaline ANOVA (F, η²) ja Pearsoni χ² (Craméri V) uuenevad automaatselt</p>
+        </div>
+      </div>
+      <div class="stats-grid" id="statsGrid"></div>
+    </section>
+
+    <section class="card">
+      <div class="card-head">
+        <div>
+          <h2 class="card-title">1. Põhinäitajate jaotused valitud alamhulgal</h2>
+          <p class="card-sub">Une kestus (h), une kvaliteet (4–9) ja stressitase (3–8)</p>
+        </div>
+      </div>
+      <div class="svg-wrap" id="chartDist"></div>
+    </section>
+
+    <div class="charts-2col">
+      <section class="card">
+        <div class="card-head">
+          <div>
+            <h2 class="card-title">2. Stressitase vs uni (hajuvus ja regressioon)</h2>
+            <p class="card-sub">Mulli suurus = vaatluste arv; punktiirjoon = lineaarne trend</p>
+          </div>
+          <div class="seg-control" id="scatterModeCtrl">
+            <button type="button" class="active" data-sc="Quality of Sleep">Une kvaliteet</button>
+            <button type="button" data-sc="Sleep Duration">Une kestus</button>
+          </div>
+        </div>
+        <div class="legend-row" style="margin-bottom:10px;">
+          <span class="legend-item"><span class="legend-swatch" style="background:#0d9488"></span>None</span>
+          <span class="legend-item"><span class="legend-swatch" style="background:#d97706"></span>Insomnia</span>
+          <span class="legend-item"><span class="legend-swatch" style="background:#dc2626"></span>Sleep Apnea</span>
+        </div>
+        <div class="svg-wrap" id="chartScatter"></div>
+      </section>
+
+      <section class="card">
+        <div class="card-head">
+          <div>
+            <h2 class="card-title">3. Vererõhu riskikaart (Süstoolne vs Diastoolne)</h2>
+            <p class="card-sub">Kõrge rõhk (≥130/85 mmHg) koondab suure osa Sleep Apnea juhtudest</p>
+          </div>
+        </div>
+        <div class="legend-row" style="margin-bottom:10px;">
+          <span class="legend-item"><span class="legend-swatch" style="background:#0d9488"></span>None</span>
+          <span class="legend-item"><span class="legend-swatch" style="background:#d97706"></span>Insomnia</span>
+          <span class="legend-item"><span class="legend-swatch" style="background:#dc2626"></span>Sleep Apnea</span>
+        </div>
+        <div class="svg-wrap" id="chartBP"></div>
+      </section>
+    </div>
+
+    <section class="card">
+      <div class="card-head">
+        <div>
+          <h2 class="card-title">4. Unehäirete karpdiagrammid (kvartiilid, mediaan ja keskmine)</h2>
+          <p class="card-sub">Võrdlus rühmade None, Insomnia ja Sleep Apnea vahel neljas põhinäitajas</p>
+        </div>
+      </div>
+      <div class="svg-wrap" id="chartBoxplots"></div>
+    </section>
+
+    <section class="card">
+      <div class="card-head">
+        <div>
+          <h2 class="card-title">5. KMI ja ametite seos unehäiretega (100% osakaalud)</h2>
+          <p class="card-sub">Unehäirete jaotus valitud KMI-rühmades ja ametites</p>
+        </div>
+      </div>
+      <div class="svg-wrap" id="chartBars"></div>
+    </section>
+
+    <section class="card">
+      <div class="card-head">
+        <div>
+          <h2 class="card-title">6. Kokkuvõtetabel ja filtreeritud andmed</h2>
+          <p class="card-sub">Vaheta vaadet ametite koondi, KMI risttabeli või üksikute kirjete vahel</p>
+        </div>
+        <div style="display:flex; gap:10px; flex-wrap:wrap; align-items:center;">
+          <div class="seg-control" id="tableModeCtrl">
+            <button type="button" class="active" data-tbl="occ">Ametite koond</button>
+            <button type="button" data-tbl="bmi">KMI × Unehäire</button>
+            <button type="button" data-tbl="rows">Kirjed (max 100)</button>
+          </div>
+          <button type="button" class="btn btn-sm" id="btnExportCsv">Ekspordi CSV</button>
+        </div>
+      </div>
+      <div class="table-wrap" id="tableWrap"></div>
+    </section>
+  </main>
+</div>
+
+<div class="tooltip" id="tooltip"></div>
+
+<script>
+// Row format: [id, Gender, Age, Occupation, SleepDuration, QualityOfSleep, PhysicalActivity, StressLevel, BMICategory, SBP, DBP, HeartRate, DailySteps, SleepDisorder, isUnique]
+const EMBEDDED_DATA = [[1,"Male",27,"Software Engineer",6.1,6,42,6,"Overweight",126,83,77,4200,"None",1],[2,"Male",28,"Doctor",6.2,6,60,8,"Normal",125,80,75,10000,"None",1],[3,"Male",28,"Doctor",6.2,6,60,8,"Normal",125,80,75,10000,"None",0],[4,"Male",28,"Sales Representative",5.9,4,30,8,"Obese",140,90,85,3000,"Sleep Apnea",1],[5,"Male",28,"Sales Representative",5.9,4,30,8,"Obese",140,90,85,3000,"Sleep Apnea",0],[6,"Male",28,"Software Engineer",5.9,4,30,8,"Obese",140,90,85,3000,"Insomnia",1],[7,"Male",29,"Teacher",6.3,6,40,7,"Obese",140,90,82,3500,"Insomnia",1],[8,"Male",29,"Doctor",7.8,7,75,6,"Normal",120,80,70,8000,"None",1],[9,"Male",29,"Doctor",7.8,7,75,6,"Normal",120,80,70,8000,"None",0],[10,"Male",29,"Doctor",7.8,7,75,6,"Normal",120,80,70,8000,"None",0],[11,"Male",29,"Doctor",6.1,6,30,8,"Normal",120,80,70,8000,"None",1],[12,"Male",29,"Doctor",7.8,7,75,6,"Normal",120,80,70,8000,"None",0],[13,"Male",29,"Doctor",6.1,6,30,8,"Normal",120,80,70,8000,"None",0],[14,"Male",29,"Doctor",6.0,6,30,8,"Normal",120,80,70,8000,"None",1],[15,"Male",29,"Doctor",6.0,6,30,8,"Normal",120,80,70,8000,"None",0],[16,"Male",29,"Doctor",6.0,6,30,8,"Normal",120,80,70,8000,"None",0],[17,"Female",29,"Nurse",6.5,5,40,7,"Normal Weight",132,87,80,4000,"Sleep Apnea",1],[18,"Male",29,"Doctor",6.0,6,30,8,"Normal",120,80,70,8000,"Sleep Apnea",1],[19,"Female",29,"Nurse",6.5,5,40,7,"Normal Weight",132,87,80,4000,"Insomnia",1],[20,"Male",30,"Doctor",7.6,7,75,6,"Normal",120,80,70,8000,"None",1],[21,"Male",30,"Doctor",7.7,7,75,6,"Normal",120,80,70,8000,"None",1],[22,"Male",30,"Doctor",7.7,7,75,6,"Normal",120,80,70,8000,"None",0],[23,"Male",30,"Doctor",7.7,7,75,6,"Normal",120,80,70,8000,"None",0],[24,"Male",30,"Doctor",7.7,7,75,6,"Normal",120,80,70,8000,"None",0],[25,"Male",30,"Doctor",7.8,7,75,6,"Normal",120,80,70,8000,"None",1],[26,"Male",30,"Doctor",7.9,7,75,6,"Normal",120,80,70,8000,"None",1],[27,"Male",30,"Doctor",7.8,7,75,6,"Normal",120,80,70,8000,"None",0],[28,"Male",30,"Doctor",7.9,7,75,6,"Normal",120,80,70,8000,"None",0],[29,"Male",30,"Doctor",7.9,7,75,6,"Normal",120,80,70,8000,"None",0],[30,"Male",30,"Doctor",7.9,7,75,6,"Normal",120,80,70,8000,"None",0],[31,"Female",30,"Nurse",6.4,5,35,7,"Normal Weight",130,86,78,4100,"Sleep Apnea",1],[32,"Female",30,"Nurse",6.4,5,35,7,"Normal Weight",130,86,78,4100,"Insomnia",1],[33,"Female",31,"Nurse",7.9,8,75,4,"Normal Weight",117,76,69,6800,"None",1],[34,"Male",31,"Doctor",6.1,6,30,8,"Normal",125,80,72,5000,"None",1],[35,"Male",31,"Doctor",7.7,7,75,6,"Normal",120,80,70,8000,"None",1],[36,"Male",31,"Doctor",6.1,6,30,8,"Normal",125,80,72,5000,"None",0],[37,"Male",31,"Doctor",6.1,6,30,8,"Normal",125,80,72,5000,"None",0],[38,"Male",31,"Doctor",7.6,7,75,6,"Normal",120,80,70,8000,"None",1],[39,"Male",31,"Doctor",7.6,7,75,6,"Normal",120,80,70,8000,"None",0],[40,"Male",31,"Doctor",7.6,7,75,6,"Normal",120,80,70,8000,"None",0],[41,"Male",31,"Doctor",7.7,7,75,6,"Normal",120,80,70,8000,"None",0],[42,"Male",31,"Doctor",7.7,7,75,6,"Normal",120,80,70,8000,"None",0],[43,"Male",31,"Doctor",7.7,7,75,6,"Normal",120,80,70,8000,"None",0],[44,"Male",31,"Doctor",7.8,7,75,6,"Normal",120,80,70,8000,"None",1],[45,"Male",31,"Doctor",7.7,7,75,6,"Normal",120,80,70,8000,"None",0],[46,"Male",31,"Doctor",7.8,7,75,6,"Normal",120,80,70,8000,"None",0],[47,"Male",31,"Doctor",7.7,7,75,6,"Normal",120,80,70,8000,"None",0],[48,"Male",31,"Doctor",7.8,7,75,6,"Normal",120,80,70,8000,"None",0],[49,"Male",31,"Doctor",7.7,7,75,6,"Normal",120,80,70,8000,"None",0],[50,"Male",31,"Doctor",7.7,7,75,6,"Normal",120,80,70,8000,"Sleep Apnea",1],[51,"Male",32,"Engineer",7.5,8,45,3,"Normal",120,80,70,8000,"None",1],[52,"Male",32,"Engineer",7.5,8,45,3,"Normal",120,80,70,8000,"None",0],[53,"Male",32,"Doctor",6.0,6,30,8,"Normal",125,80,72,5000,"None",1],[54,"Male",32,"Doctor",7.6,7,75,6,"Normal",120,80,70,8000,"None",1],[55,"Male",32,"Doctor",6.0,6,30,8,"Normal",125,80,72,5000,"None",0],[56,"Male",32,"Doctor",6.0,6,30,8,"Normal",125,80,72,5000,"None",0],[57,"Male",32,"Doctor",7.7,7,75,6,"Normal",120,80,70,8000,"None",1],[58,"Male",32,"Doctor",6.0,6,30,8,"Normal",125,80,72,5000,"None",0],[59,"Male",32,"Doctor",6.0,6,30,8,"Normal",125,80,72,5000,"None",0],[60,"Male",32,"Doctor",7.7,7,75,6,"Normal",120,80,70,8000,"None",0],[61,"Male",32,"Doctor",6.0,6,30,8,"Normal",125,80,72,5000,"None",0],[62,"Male",32,"Doctor",6.0,6,30,8,"Normal",125,80,72,5000,"None",0],[63,"Male",32,"Doctor",6.2,6,30,8,"Normal",125,80,72,5000,"None",1],[64,"Male",32,"Doctor",6.2,6,30,8,"Normal",125,80,72,5000,"None",0],[65,"Male",32,"Doctor",6.2,6,30,8,"Normal",125,80,72,5000,"None",0],[66,"Male",32,"Doctor",6.2,6,30,8,"Normal",125,80,72,5000,"None",0],[67,"Male",32,"Accountant",7.2,8,50,6,"Normal Weight",118,76,68,7000,"None",1],[68,"Male",33,"Doctor",6.0,6,30,8,"Normal",125,80,72,5000,"Insomnia",1],[69,"Female",33,"Scientist",6.2,6,50,6,"Overweight",128,85,76,5500,"None",1],[70,"Female",33,"Scientist",6.2,6,50,6,"Overweight",128,85,76,5500,"None",0],[71,"Male",33,"Doctor",6.1,6,30,8,"Normal",125,80,72,5000,"None",1],[72,"Male",33,"Doctor",6.1,6,30,8,"Normal",125,80,72,5000,"None",0],[73,"Male",33,"Doctor",6.1,6,30,8,"Normal",125,80,72,5000,"None",0],[74,"Male",33,"Doctor",6.1,6,30,8,"Normal",125,80,72,5000,"None",0],[75,"Male",33,"Doctor",6.0,6,30,8,"Normal",125,80,72,5000,"None",1],[76,"Male",33,"Doctor",6.0,6,30,8,"Normal",125,80,72,5000,"None",0],[77,"Male",33,"Doctor",6.0,6,30,8,"Normal",125,80,72,5000,"None",0],[78,"Male",33,"Doctor",6.0,6,30,8,"Normal",125,80,72,5000,"None",0],[79,"Male",33,"Doctor",6.0,6,30,8,"Normal",125,80,72,5000,"None",0],[80,"Male",33,"Doctor",6.0,6,30,8,"Normal",125,80,72,5000,"None",0],[81,"Female",34,"Scientist",5.8,4,32,8,"Overweight",131,86,81,5200,"Sleep Apnea",1],[82,"Female",34,"Scientist",5.8,4,32,8,"Overweight",131,86,81,5200,"Sleep Apnea",0],[83,"Male",35,"Teacher",6.7,7,40,5,"Overweight",128,84,70,5600,"None",1],[84,"Male",35,"Teacher",6.7,7,40,5,"Overweight",128,84,70,5600,"None",0],[85,"Male",35,"Software Engineer",7.5,8,60,5,"Normal Weight",120,80,70,8000,"None",1],[86,"Female",35,"Accountant",7.2,8,60,4,"Normal",115,75,68,7000,"None",1],[87,"Male",35,"Engineer",7.2,8,60,4,"Normal",125,80,65,5000,"None",1],[88,"Male",35,"Engineer",7.2,8,60,4,"Normal",125,80,65,5000,"None",0],[89,"Male",35,"Engineer",7.3,8,60,4,"Normal",125,80,65,5000,"None",1],[90,"Male",35,"Engineer",7.3,8,60,4,"Normal",125,80,65,5000,"None",0],[91,"Male",35,"Engineer",7.3,8,60,4,"Normal",125,80,65,5000,"None",0],[92,"Male",35,"Engineer",7.3,8,60,4,"Normal",125,80,65,5000,"None",0],[93,"Male",35,"Software Engineer",7.5,8,60,5,"Normal Weight",120,80,70,8000,"None",0],[94,"Male",35,"Lawyer",7.4,7,60,5,"Obese",135,88,84,3300,"Sleep Apnea",1],[95,"Female",36,"Accountant",7.2,8,60,4,"Normal",115,75,68,7000,"Insomnia",1],[96,"Female",36,"Accountant",7.1,8,60,4,"Normal",115,75,68,7000,"None",1],[97,"Female",36,"Accountant",7.2,8,60,4,"Normal",115,75,68,7000,"None",1],[98,"Female",36,"Accountant",7.1,8,60,4,"Normal",115,75,68,7000,"None",0],[99,"Female",36,"Teacher",7.1,8,60,4,"Normal",115,75,68,7000,"None",1],[100,"Female",36,"Teacher",7.1,8,60,4,"Normal",115,75,68,7000,"None",0],[101,"Female",36,"Teacher",7.2,8,60,4,"Normal",115,75,68,7000,"None",1],[102,"Female",36,"Teacher",7.2,8,60,4,"Normal",115,75,68,7000,"None",0],[103,"Female",36,"Teacher",7.2,8,60,4,"Normal",115,75,68,7000,"None",0],[104,"Male",36,"Teacher",6.6,5,35,7,"Overweight",129,84,74,4800,"Sleep Apnea",1],[105,"Female",36,"Teacher",7.2,8,60,4,"Normal",115,75,68,7000,"Sleep Apnea",1],[106,"Male",36,"Teacher",6.6,5,35,7,"Overweight",129,84,74,4800,"Insomnia",1],[107,"Female",37,"Nurse",6.1,6,42,6,"Overweight",126,83,77,4200,"None",1],[108,"Male",37,"Engineer",7.8,8,70,4,"Normal Weight",120,80,68,7000,"None",1],[109,"Male",37,"Engineer",7.8,8,70,4,"Normal Weight",120,80,68,7000,"None",0],[110,"Male",37,"Lawyer",7.4,8,60,5,"Normal",130,85,68,8000,"None",1],[111,"Female",37,"Accountant",7.2,8,60,4,"Normal",115,75,68,7000,"None",1],[112,"Male",37,"Lawyer",7.4,8,60,5,"Normal",130,85,68,8000,"None",0],[113,"Female",37,"Accountant",7.2,8,60,4,"Normal",115,75,68,7000,"None",0],[114,"Male",37,"Lawyer",7.4,8,60,5,"Normal",130,85,68,8000,"None",0],[115,"Female",37,"Accountant",7.2,8,60,4,"Normal",115,75,68,7000,"None",0],[116,"Female",37,"Accountant",7.2,8,60,4,"Normal",115,75,68,7000,"None",0],[117,"Female",37,"Accountant",7.2,8,60,4,"Normal",115,75,68,7000,"None",0],[118,"Female",37,"Accountant",7.2,8,60,4,"Normal",115,75,68,7000,"None",0],[119,"Female",37,"Accountant",7.2,8,60,4,"Normal",115,75,68,7000,"None",0],[120,"Female",37,"Accountant",7.2,8,60,4,"Normal",115,75,68,7000,"None",0],[121,"Female",37,"Accountant",7.2,8,60,4,"Normal",115,75,68,7000,"None",0],[122,"Female",37,"Accountant",7.2,8,60,4,"Normal",115,75,68,7000,"None",0],[123,"Female",37,"Accountant",7.2,8,60,4,"Normal",115,75,68,7000,"None",0],[124,"Female",37,"Accountant",7.2,8,60,4,"Normal",115,75,68,7000,"None",0],[125,"Female",37,"Accountant",7.2,8,60,4,"Normal",115,75,68,7000,"None",0],[126,"Female",37,"Nurse",7.5,8,60,4,"Normal Weight",120,80,70,8000,"None",1],[127,"Male",38,"Lawyer",7.3,8,60,5,"Normal",130,85,68,8000,"None",1],[128,"Female",38,"Accountant",7.1,8,60,4,"Normal",115,75,68,7000,"None",1],[129,"Male",38,"Lawyer",7.3,8,60,5,"Normal",130,85,68,8000,"None",0],[130,"Male",38,"Lawyer",7.3,8,60,5,"Normal",130,85,68,8000,"None",0],[131,"Female",38,"Accountant",7.1,8,60,4,"Normal",115,75,68,7000,"None",0],[132,"Male",38,"Lawyer",7.3,8,60,5,"Normal",130,85,68,8000,"None",0],[133,"Male",38,"Lawyer",7.3,8,60,5,"Normal",130,85,68,8000,"None",0],[134,"Female",38,"Accountant",7.1,8,60,4,"Normal",115,75,68,7000,"None",0],[135,"Male",38,"Lawyer",7.3,8,60,5,"Normal",130,85,68,8000,"None",0],[136,"Male",38,"Lawyer",7.3,8,60,5,"Normal",130,85,68,8000,"None",0],[137,"Female",38,"Accountant",7.1,8,60,4,"Normal",115,75,68,7000,"None",0],[138,"Male",38,"Lawyer",7.1,8,60,5,"Normal",130,85,68,8000,"None",1],[139,"Female",38,"Accountant",7.1,8,60,4,"Normal",115,75,68,7000,"None",0],[140,"Male",38,"Lawyer",7.1,8,60,5,"Normal",130,85,68,8000,"None",0],[141,"Female",38,"Accountant",7.1,8,60,4,"Normal",115,75,68,7000,"None",0],[142,"Male",38,"Lawyer",7.1,8,60,5,"Normal",130,85,68,8000,"None",0],[143,"Female",38,"Accountant",7.1,8,60,4,"Normal",115,75,68,7000,"None",0],[144,"Female",38,"Accountant",7.1,8,60,4,"Normal",115,75,68,7000,"None",0],[145,"Male",38,"Lawyer",7.1,8,60,5,"Normal",130,85,68,8000,"Sleep Apnea",1],[146,"Female",38,"Lawyer",7.4,7,60,5,"Obese",135,88,84,3300,"Sleep Apnea",1],[147,"Male",39,"Lawyer",7.2,8,60,5,"Normal",130,85,68,8000,"Insomnia",1],[148,"Male",39,"Engineer",6.5,5,40,7,"Overweight",132,87,80,4000,"Insomnia",1],[149,"Female",39,"Lawyer",6.9,7,50,6,"Normal Weight",128,85,75,5500,"None",1],[150,"Female",39,"Accountant",8.0,9,80,3,"Normal Weight",115,78,67,7500,"None",1],[151,"Female",39,"Accountant",8.0,9,80,3,"Normal Weight",115,78,67,7500,"None",0],[152,"Male",39,"Lawyer",7.2,8,60,5,"Normal",130,85,68,8000,"None",1],[153,"Male",39,"Lawyer",7.2,8,60,5,"Normal",130,85,68,8000,"None",0],[154,"Male",39,"Lawyer",7.2,8,60,5,"Normal",130,85,68,8000,"None",0],[155,"Male",39,"Lawyer",7.2,8,60,5,"Normal",130,85,68,8000,"None",0],[156,"Male",39,"Lawyer",7.2,8,60,5,"Normal",130,85,68,8000,"None",0],[157,"Male",39,"Lawyer",7.2,8,60,5,"Normal",130,85,68,8000,"None",0],[158,"Male",39,"Lawyer",7.2,8,60,5,"Normal",130,85,68,8000,"None",0],[159,"Male",39,"Lawyer",7.2,8,60,5,"Normal",130,85,68,8000,"None",0],[160,"Male",39,"Lawyer",7.2,8,60,5,"Normal",130,85,68,8000,"None",0],[161,"Male",39,"Lawyer",7.2,8,60,5,"Normal",130,85,68,8000,"None",0],[162,"Female",40,"Accountant",7.2,8,55,6,"Normal Weight",119,77,73,7300,"None",1],[163,"Female",40,"Accountant",7.2,8,55,6,"Normal Weight",119,77,73,7300,"None",0],[164,"Male",40,"Lawyer",7.9,8,90,5,"Normal",130,85,68,8000,"None",1],[165,"Male",40,"Lawyer",7.9,8,90,5,"Normal",130,85,68,8000,"None",0],[166,"Male",41,"Lawyer",7.6,8,90,5,"Normal",130,85,70,8000,"Insomnia",1],[167,"Male",41,"Engineer",7.3,8,70,6,"Normal Weight",121,79,72,6200,"None",1],[168,"Male",41,"Lawyer",7.1,7,55,6,"Overweight",125,82,72,6000,"None",1],[169,"Male",41,"Lawyer",7.1,7,55,6,"Overweight",125,82,72,6000,"None",0],[170,"Male",41,"Lawyer",7.7,8,90,5,"Normal",130,85,70,8000,"None",1],[171,"Male",41,"Lawyer",7.7,8,90,5,"Normal",130,85,70,8000,"None",0],[172,"Male",41,"Lawyer",7.7,8,90,5,"Normal",130,85,70,8000,"None",0],[173,"Male",41,"Lawyer",7.7,8,90,5,"Normal",130,85,70,8000,"None",0],[174,"Male",41,"Lawyer",7.7,8,90,5,"Normal",130,85,70,8000,"None",0],[175,"Male",41,"Lawyer",7.6,8,90,5,"Normal",130,85,70,8000,"None",1],[176,"Male",41,"Lawyer",7.6,8,90,5,"Normal",130,85,70,8000,"None",0],[177,"Male",41,"Lawyer",7.6,8,90,5,"Normal",130,85,70,8000,"None",0],[178,"Male",42,"Salesperson",6.5,6,45,7,"Overweight",130,85,72,6000,"Insomnia",1],[179,"Male",42,"Lawyer",7.8,8,90,5,"Normal",130,85,70,8000,"None",1],[180,"Male",42,"Lawyer",7.8,8,90,5,"Normal",130,85,70,8000,"None",0],[181,"Male",42,"Lawyer",7.8,8,90,5,"Normal",130,85,70,8000,"None",0],[182,"Male",42,"Lawyer",7.8,8,90,5,"Normal",130,85,70,8000,"None",0],[183,"Male",42,"Lawyer",7.8,8,90,5,"Normal",130,85,70,8000,"None",0],[184,"Male",42,"Lawyer",7.8,8,90,5,"Normal",130,85,70,8000,"None",0],[185,"Female",42,"Teacher",6.8,6,45,7,"Overweight",130,85,78,5000,"Sleep Apnea",1],[186,"Female",42,"Teacher",6.8,6,45,7,"Overweight",130,85,78,5000,"Sleep Apnea",0],[187,"Female",43,"Teacher",6.7,7,45,4,"Overweight",135,90,65,6000,"Insomnia",1],[188,"Male",43,"Salesperson",6.3,6,45,7,"Overweight",130,85,72,6000,"Insomnia",1],[189,"Female",43,"Teacher",6.7,7,45,4,"Overweight",135,90,65,6000,"Insomnia",0],[190,"Male",43,"Salesperson",6.5,6,45,7,"Overweight",130,85,72,6000,"Insomnia",1],[191,"Female",43,"Teacher",6.7,7,45,4,"Overweight",135,90,65,6000,"Insomnia",0],[192,"Male",43,"Salesperson",6.4,6,45,7,"Overweight",130,85,72,6000,"Insomnia",1],[193,"Male",43,"Salesperson",6.5,6,45,7,"Overweight",130,85,72,6000,"Insomnia",0],[194,"Male",43,"Salesperson",6.5,6,45,7,"Overweight",130,85,72,6000,"Insomnia",0],[195,"Male",43,"Salesperson",6.5,6,45,7,"Overweight",130,85,72,6000,"Insomnia",0],[196,"Male",43,"Salesperson",6.5,6,45,7,"Overweight",130,85,72,6000,"Insomnia",0],[197,"Male",43,"Salesperson",6.5,6,45,7,"Overweight",130,85,72,6000,"Insomnia",0],[198,"Male",43,"Salesperson",6.5,6,45,7,"Overweight",130,85,72,6000,"Insomnia",0],[199,"Male",43,"Salesperson",6.5,6,45,7,"Overweight",130,85,72,6000,"Insomnia",0],[200,"Male",43,"Salesperson",6.5,6,45,7,"Overweight",130,85,72,6000,"Insomnia",0],[201,"Male",43,"Salesperson",6.5,6,45,7,"Overweight",130,85,72,6000,"Insomnia",0],[202,"Male",43,"Engineer",7.8,8,90,5,"Normal",130,85,70,8000,"Insomnia",1],[203,"Male",43,"Engineer",7.8,8,90,5,"Normal",130,85,70,8000,"Insomnia",0],[204,"Male",43,"Engineer",6.9,6,47,7,"Normal Weight",117,76,69,6800,"None",1],[205,"Male",43,"Engineer",7.6,8,75,4,"Overweight",122,80,68,6800,"None",1],[206,"Male",43,"Engineer",7.7,8,90,5,"Normal",130,85,70,8000,"None",1],[207,"Male",43,"Engineer",7.7,8,90,5,"Normal",130,85,70,8000,"None",0],[208,"Male",43,"Engineer",7.7,8,90,5,"Normal",130,85,70,8000,"None",0],[209,"Male",43,"Engineer",7.7,8,90,5,"Normal",130,85,70,8000,"None",0],[210,"Male",43,"Engineer",7.8,8,90,5,"Normal",130,85,70,8000,"None",1],[211,"Male",43,"Engineer",7.7,8,90,5,"Normal",130,85,70,8000,"None",0],[212,"Male",43,"Engineer",7.8,8,90,5,"Normal",130,85,70,8000,"None",0],[213,"Male",43,"Engineer",7.8,8,90,5,"Normal",130,85,70,8000,"None",0],[214,"Male",43,"Engineer",7.8,8,90,5,"Normal",130,85,70,8000,"None",0],[215,"Male",43,"Engineer",7.8,8,90,5,"Normal",130,85,70,8000,"None",0],[216,"Male",43,"Engineer",7.8,8,90,5,"Normal",130,85,70,8000,"None",0],[217,"Male",43,"Engineer",7.8,8,90,5,"Normal",130,85,70,8000,"None",0],[218,"Male",43,"Engineer",7.8,8,90,5,"Normal",130,85,70,8000,"None",0],[219,"Male",43,"Engineer",7.8,8,90,5,"Normal",130,85,70,8000,"Sleep Apnea",1],[220,"Male",43,"Salesperson",6.5,6,45,7,"Overweight",130,85,72,6000,"Sleep Apnea",1],[221,"Female",44,"Teacher",6.6,7,45,4,"Overweight",135,90,65,6000,"Insomnia",1],[222,"Male",44,"Salesperson",6.4,6,45,7,"Overweight",130,85,72,6000,"Insomnia",1],[223,"Male",44,"Salesperson",6.3,6,45,7,"Overweight",130,85,72,6000,"Insomnia",1],[224,"Male",44,"Salesperson",6.4,6,45,7,"Overweight",130,85,72,6000,"Insomnia",0],[225,"Female",44,"Teacher",6.6,7,45,4,"Overweight",135,90,65,6000,"Insomnia",0],[226,"Male",44,"Salesperson",6.3,6,45,7,"Overweight",130,85,72,6000,"Insomnia",0],[227,"Female",44,"Teacher",6.6,7,45,4,"Overweight",135,90,65,6000,"Insomnia",0],[228,"Male",44,"Salesperson",6.3,6,45,7,"Overweight",130,85,72,6000,"Insomnia",0],[229,"Female",44,"Teacher",6.6,7,45,4,"Overweight",135,90,65,6000,"Insomnia",0],[230,"Male",44,"Salesperson",6.3,6,45,7,"Overweight",130,85,72,6000,"Insomnia",0],[231,"Female",44,"Teacher",6.6,7,45,4,"Overweight",135,90,65,6000,"Insomnia",0],[232,"Male",44,"Salesperson",6.3,6,45,7,"Overweight",130,85,72,6000,"Insomnia",0],[233,"Female",44,"Teacher",6.6,7,45,4,"Overweight",135,90,65,6000,"Insomnia",0],[234,"Male",44,"Salesperson",6.3,6,45,7,"Overweight",130,85,72,6000,"Insomnia",0],[235,"Female",44,"Teacher",6.6,7,45,4,"Overweight",135,90,65,6000,"Insomnia",0],[236,"Male",44,"Salesperson",6.3,6,45,7,"Overweight",130,85,72,6000,"Insomnia",0],[237,"Male",44,"Salesperson",6.4,6,45,7,"Overweight",130,85,72,6000,"Insomnia",0],[238,"Female",44,"Teacher",6.5,7,45,4,"Overweight",135,90,65,6000,"Insomnia",1],[239,"Male",44,"Salesperson",6.3,6,45,7,"Overweight",130,85,72,6000,"Insomnia",0],[240,"Male",44,"Salesperson",6.4,6,45,7,"Overweight",130,85,72,6000,"Insomnia",0],[241,"Female",44,"Teacher",6.5,7,45,4,"Overweight",135,90,65,6000,"Insomnia",0],[242,"Male",44,"Salesperson",6.3,6,45,7,"Overweight",130,85,72,6000,"Insomnia",0],[243,"Male",44,"Salesperson",6.4,6,45,7,"Overweight",130,85,72,6000,"Insomnia",0],[244,"Female",44,"Teacher",6.5,7,45,4,"Overweight",135,90,65,6000,"Insomnia",0],[245,"Male",44,"Salesperson",6.3,6,45,7,"Overweight",130,85,72,6000,"Insomnia",0],[246,"Female",44,"Teacher",6.5,7,45,4,"Overweight",135,90,65,6000,"Insomnia",0],[247,"Male",44,"Salesperson",6.3,6,45,7,"Overweight",130,85,72,6000,"Insomnia",0],[248,"Male",44,"Engineer",6.8,7,45,7,"Overweight",130,85,78,5000,"Insomnia",1],[249,"Male",44,"Salesperson",6.4,6,45,7,"Overweight",130,85,72,6000,"None",1],[250,"Male",44,"Salesperson",6.5,6,45,7,"Overweight",130,85,72,6000,"None",1],[251,"Female",45,"Teacher",6.8,7,30,6,"Overweight",135,90,65,6000,"Insomnia",1],[252,"Female",45,"Teacher",6.8,7,30,6,"Overweight",135,90,65,6000,"Insomnia",0],[253,"Female",45,"Teacher",6.5,7,45,4,"Overweight",135,90,65,6000,"Insomnia",1],[254,"Female",45,"Teacher",6.5,7,45,4,"Overweight",135,90,65,6000,"Insomnia",0],[255,"Female",45,"Teacher",6.5,7,45,4,"Overweight",135,90,65,6000,"Insomnia",0],[256,"Female",45,"Teacher",6.5,7,45,4,"Overweight",135,90,65,6000,"Insomnia",0],[257,"Female",45,"Teacher",6.6,7,45,4,"Overweight",135,90,65,6000,"Insomnia",1],[258,"Female",45,"Teacher",6.6,7,45,4,"Overweight",135,90,65,6000,"Insomnia",0],[259,"Female",45,"Teacher",6.6,7,45,4,"Overweight",135,90,65,6000,"Insomnia",0],[260,"Female",45,"Teacher",6.6,7,45,4,"Overweight",135,90,65,6000,"Insomnia",0],[261,"Female",45,"Teacher",6.6,7,45,4,"Overweight",135,90,65,6000,"Insomnia",0],[262,"Female",45,"Teacher",6.6,7,45,4,"Overweight",135,90,65,6000,"None",1],[263,"Female",45,"Teacher",6.6,7,45,4,"Overweight",135,90,65,6000,"None",0],[264,"Female",45,"Manager",6.9,7,55,5,"Overweight",125,82,75,5500,"None",1],[265,"Male",48,"Doctor",7.3,7,65,5,"Obese",142,92,83,3500,"Insomnia",1],[266,"Female",48,"Nurse",5.9,6,90,8,"Overweight",140,95,75,10000,"Sleep Apnea",1],[267,"Male",48,"Doctor",7.3,7,65,5,"Obese",142,92,83,3500,"Insomnia",0],[268,"Female",49,"Nurse",6.2,6,90,8,"Overweight",140,95,75,10000,"None",1],[269,"Female",49,"Nurse",6.0,6,90,8,"Overweight",140,95,75,10000,"Sleep Apnea",1],[270,"Female",49,"Nurse",6.1,6,90,8,"Overweight",140,95,75,10000,"Sleep Apnea",1],[271,"Female",49,"Nurse",6.1,6,90,8,"Overweight",140,95,75,10000,"Sleep Apnea",0],[272,"Female",49,"Nurse",6.1,6,90,8,"Overweight",140,95,75,10000,"Sleep Apnea",0],[273,"Female",49,"Nurse",6.1,6,90,8,"Overweight",140,95,75,10000,"Sleep Apnea",0],[274,"Female",49,"Nurse",6.2,6,90,8,"Overweight",140,95,75,10000,"Sleep Apnea",1],[275,"Female",49,"Nurse",6.2,6,90,8,"Overweight",140,95,75,10000,"Sleep Apnea",0],[276,"Female",49,"Nurse",6.2,6,90,8,"Overweight",140,95,75,10000,"Sleep Apnea",0],[277,"Male",49,"Doctor",8.1,9,85,3,"Obese",139,91,86,3700,"Sleep Apnea",1],[278,"Male",49,"Doctor",8.1,9,85,3,"Obese",139,91,86,3700,"Sleep Apnea",0],[279,"Female",50,"Nurse",6.1,6,90,8,"Overweight",140,95,75,10000,"Insomnia",1],[280,"Female",50,"Engineer",8.3,9,30,3,"Normal",125,80,65,5000,"None",1],[281,"Female",50,"Nurse",6.0,6,90,8,"Overweight",140,95,75,10000,"None",1],[282,"Female",50,"Nurse",6.1,6,90,8,"Overweight",140,95,75,10000,"Sleep Apnea",1],[283,"Female",50,"Nurse",6.0,6,90,8,"Overweight",140,95,75,10000,"Sleep Apnea",1],[284,"Female",50,"Nurse",6.0,6,90,8,"Overweight",140,95,75,10000,"Sleep Apnea",0],[285,"Female",50,"Nurse",6.0,6,90,8,"Overweight",140,95,75,10000,"Sleep Apnea",0],[286,"Female",50,"Nurse",6.0,6,90,8,"Overweight",140,95,75,10000,"Sleep Apnea",0],[287,"Female",50,"Nurse",6.0,6,90,8,"Overweight",140,95,75,10000,"Sleep Apnea",0],[288,"Female",50,"Nurse",6.0,6,90,8,"Overweight",140,95,75,10000,"Sleep Apnea",0],[289,"Female",50,"Nurse",6.0,6,90,8,"Overweight",140,95,75,10000,"Sleep Apnea",0],[290,"Female",50,"Nurse",6.1,6,90,8,"Overweight",140,95,75,10000,"Sleep Apnea",0],[291,"Female",50,"Nurse",6.0,6,90,8,"Overweight",140,95,75,10000,"Sleep Apnea",0],[292,"Female",50,"Nurse",6.1,6,90,8,"Overweight",140,95,75,10000,"Sleep Apnea",0],[293,"Female",50,"Nurse",6.1,6,90,8,"Overweight",140,95,75,10000,"Sleep Apnea",0],[294,"Female",50,"Nurse",6.0,6,90,8,"Overweight",140,95,75,10000,"Sleep Apnea",0],[295,"Female",50,"Nurse",6.1,6,90,8,"Overweight",140,95,75,10000,"Sleep Apnea",0],[296,"Female",50,"Nurse",6.0,6,90,8,"Overweight",140,95,75,10000,"Sleep Apnea",0],[297,"Female",50,"Nurse",6.1,6,90,8,"Overweight",140,95,75,10000,"Sleep Apnea",0],[298,"Female",50,"Nurse",6.1,6,90,8,"Overweight",140,95,75,10000,"Sleep Apnea",0],[299,"Female",51,"Engineer",8.5,9,30,3,"Normal",125,80,65,5000,"None",1],[300,"Female",51,"Engineer",8.5,9,30,3,"Normal",125,80,65,5000,"None",0],[301,"Female",51,"Engineer",8.5,9,30,3,"Normal",125,80,65,5000,"None",0],[302,"Female",51,"Engineer",8.5,9,30,3,"Normal",125,80,65,5000,"None",0],[303,"Female",51,"Nurse",7.1,7,55,6,"Normal Weight",125,82,72,6000,"None",1],[304,"Female",51,"Nurse",6.0,6,90,8,"Overweight",140,95,75,10000,"Sleep Apnea",1],[305,"Female",51,"Nurse",6.1,6,90,8,"Overweight",140,95,75,10000,"Sleep Apnea",1],[306,"Female",51,"Nurse",6.1,6,90,8,"Overweight",140,95,75,10000,"Sleep Apnea",0],[307,"Female",52,"Accountant",6.5,7,45,7,"Overweight",130,85,72,6000,"Insomnia",1],[308,"Female",52,"Accountant",6.5,7,45,7,"Overweight",130,85,72,6000,"Insomnia",0],[309,"Female",52,"Accountant",6.6,7,45,7,"Overweight",130,85,72,6000,"Insomnia",1],[310,"Female",52,"Accountant",6.6,7,45,7,"Overweight",130,85,72,6000,"Insomnia",0],[311,"Female",52,"Accountant",6.6,7,45,7,"Overweight",130,85,72,6000,"Insomnia",0],[312,"Female",52,"Accountant",6.6,7,45,7,"Overweight",130,85,72,6000,"Insomnia",0],[313,"Female",52,"Engineer",8.4,9,30,3,"Normal",125,80,65,5000,"None",1],[314,"Female",52,"Engineer",8.4,9,30,3,"Normal",125,80,65,5000,"None",0],[315,"Female",52,"Engineer",8.4,9,30,3,"Normal",125,80,65,5000,"None",0],[316,"Female",53,"Engineer",8.3,9,30,3,"Normal",125,80,65,5000,"Insomnia",1],[317,"Female",53,"Engineer",8.5,9,30,3,"Normal",125,80,65,5000,"None",1],[318,"Female",53,"Engineer",8.5,9,30,3,"Normal",125,80,65,5000,"None",0],[319,"Female",53,"Engineer",8.4,9,30,3,"Normal",125,80,65,5000,"None",1],[320,"Female",53,"Engineer",8.4,9,30,3,"Normal",125,80,65,5000,"None",0],[321,"Female",53,"Engineer",8.5,9,30,3,"Normal",125,80,65,5000,"None",0],[322,"Female",53,"Engineer",8.4,9,30,3,"Normal",125,80,65,5000,"None",0],[323,"Female",53,"Engineer",8.4,9,30,3,"Normal",125,80,65,5000,"None",0],[324,"Female",53,"Engineer",8.5,9,30,3,"Normal",125,80,65,5000,"None",0],[325,"Female",53,"Engineer",8.3,9,30,3,"Normal",125,80,65,5000,"None",1],[326,"Female",53,"Engineer",8.5,9,30,3,"Normal",125,80,65,5000,"None",0],[327,"Female",53,"Engineer",8.3,9,30,3,"Normal",125,80,65,5000,"None",0],[328,"Female",53,"Engineer",8.5,9,30,3,"Normal",125,80,65,5000,"None",0],[329,"Female",53,"Engineer",8.3,9,30,3,"Normal",125,80,65,5000,"None",0],[330,"Female",53,"Engineer",8.5,9,30,3,"Normal",125,80,65,5000,"None",0],[331,"Female",53,"Engineer",8.5,9,30,3,"Normal",125,80,65,5000,"None",0],[332,"Female",53,"Engineer",8.4,9,30,3,"Normal",125,80,65,5000,"None",0],[333,"Female",54,"Engineer",8.4,9,30,3,"Normal",125,80,65,5000,"None",1],[334,"Female",54,"Engineer",8.4,9,30,3,"Normal",125,80,65,5000,"None",0],[335,"Female",54,"Engineer",8.4,9,30,3,"Normal",125,80,65,5000,"None",0],[336,"Female",54,"Engineer",8.4,9,30,3,"Normal",125,80,65,5000,"None",0],[337,"Female",54,"Engineer",8.4,9,30,3,"Normal",125,80,65,5000,"None",0],[338,"Female",54,"Engineer",8.4,9,30,3,"Normal",125,80,65,5000,"None",0],[339,"Female",54,"Engineer",8.5,9,30,3,"Normal",125,80,65,5000,"None",1],[340,"Female",55,"Nurse",8.1,9,75,4,"Overweight",140,95,72,5000,"Sleep Apnea",1],[341,"Female",55,"Nurse",8.1,9,75,4,"Overweight",140,95,72,5000,"Sleep Apnea",0],[342,"Female",56,"Doctor",8.2,9,90,3,"Normal Weight",118,75,65,10000,"None",1],[343,"Female",56,"Doctor",8.2,9,90,3,"Normal Weight",118,75,65,10000,"None",0],[344,"Female",57,"Nurse",8.1,9,75,3,"Overweight",140,95,68,7000,"None",1],[345,"Female",57,"Nurse",8.2,9,75,3,"Overweight",140,95,68,7000,"Sleep Apnea",1],[346,"Female",57,"Nurse",8.2,9,75,3,"Overweight",140,95,68,7000,"Sleep Apnea",0],[347,"Female",57,"Nurse",8.2,9,75,3,"Overweight",140,95,68,7000,"Sleep Apnea",0],[348,"Female",57,"Nurse",8.2,9,75,3,"Overweight",140,95,68,7000,"Sleep Apnea",0],[349,"Female",57,"Nurse",8.2,9,75,3,"Overweight",140,95,68,7000,"Sleep Apnea",0],[350,"Female",57,"Nurse",8.1,9,75,3,"Overweight",140,95,68,7000,"Sleep Apnea",1],[351,"Female",57,"Nurse",8.1,9,75,3,"Overweight",140,95,68,7000,"Sleep Apnea",0],[352,"Female",57,"Nurse",8.1,9,75,3,"Overweight",140,95,68,7000,"Sleep Apnea",0],[353,"Female",58,"Nurse",8.0,9,75,3,"Overweight",140,95,68,7000,"Sleep Apnea",1],[354,"Female",58,"Nurse",8.0,9,75,3,"Overweight",140,95,68,7000,"Sleep Apnea",0],[355,"Female",58,"Nurse",8.0,9,75,3,"Overweight",140,95,68,7000,"Sleep Apnea",0],[356,"Female",58,"Nurse",8.0,9,75,3,"Overweight",140,95,68,7000,"Sleep Apnea",0],[357,"Female",58,"Nurse",8.0,9,75,3,"Overweight",140,95,68,7000,"Sleep Apnea",0],[358,"Female",58,"Nurse",8.0,9,75,3,"Overweight",140,95,68,7000,"Sleep Apnea",0],[359,"Female",59,"Nurse",8.0,9,75,3,"Overweight",140,95,68,7000,"None",1],[360,"Female",59,"Nurse",8.1,9,75,3,"Overweight",140,95,68,7000,"None",1],[361,"Female",59,"Nurse",8.2,9,75,3,"Overweight",140,95,68,7000,"Sleep Apnea",1],[362,"Female",59,"Nurse",8.2,9,75,3,"Overweight",140,95,68,7000,"Sleep Apnea",0],[363,"Female",59,"Nurse",8.2,9,75,3,"Overweight",140,95,68,7000,"Sleep Apnea",0],[364,"Female",59,"Nurse",8.2,9,75,3,"Overweight",140,95,68,7000,"Sleep Apnea",0],[365,"Female",59,"Nurse",8.0,9,75,3,"Overweight",140,95,68,7000,"Sleep Apnea",1],[366,"Female",59,"Nurse",8.0,9,75,3,"Overweight",140,95,68,7000,"Sleep Apnea",0],[367,"Female",59,"Nurse",8.1,9,75,3,"Overweight",140,95,68,7000,"Sleep Apnea",1],[368,"Female",59,"Nurse",8.0,9,75,3,"Overweight",140,95,68,7000,"Sleep Apnea",0],[369,"Female",59,"Nurse",8.1,9,75,3,"Overweight",140,95,68,7000,"Sleep Apnea",0],[370,"Female",59,"Nurse",8.1,9,75,3,"Overweight",140,95,68,7000,"Sleep Apnea",0],[371,"Female",59,"Nurse",8.0,9,75,3,"Overweight",140,95,68,7000,"Sleep Apnea",0],[372,"Female",59,"Nurse",8.1,9,75,3,"Overweight",140,95,68,7000,"Sleep Apnea",0],[373,"Female",59,"Nurse",8.1,9,75,3,"Overweight",140,95,68,7000,"Sleep Apnea",0],[374,"Female",59,"Nurse",8.1,9,75,3,"Overweight",140,95,68,7000,"Sleep Apnea",0]];
+
+const DIS_ORDER = ['None', 'Insomnia', 'Sleep Apnea'];
+const DIS_COLORS = { None: '#0d9488', Insomnia: '#d97706', 'Sleep Apnea': '#dc2626' };
+const GENDER_ORDER = ['Male', 'Female'];
+const BMI_RAW_ORDER = ['Normal', 'Normal Weight', 'Overweight', 'Obese'];
+const BMI_MERGED_ORDER = ['Normal', 'Overweight', 'Obese'];
+
+let ALL_ROWS = EMBEDDED_DATA;
+let ALL_OCCUPATIONS = [];
+
+const state = {
+  disorder: new Set(DIS_ORDER),
+  bmiRaw: new Set(BMI_RAW_ORDER),
+  bmiMerged: new Set(BMI_MERGED_ORDER),
+  gender: new Set(GENDER_ORDER),
+  occupation: new Set(),
+  uniqueOnly: false,
+  mergeBMI: false,
+  minAge: 27, maxAge: 59,
+  minSleep: 5.8, maxSleep: 8.5,
+  minStress: 3, maxStress: 8,
+  scatterY: 'Quality of Sleep',
+  tableMode: 'occ'
+};
+
+function bmiOf(r) {
+  return state.mergeBMI && r[8] === 'Normal Weight' ? 'Normal' : r[8];
+}
+function bmiOrder() { return state.mergeBMI ? BMI_MERGED_ORDER : BMI_RAW_ORDER; }
+function bmiSet() { return state.mergeBMI ? state.bmiMerged : state.bmiRaw; }
+
+function esc(s) {
+  return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+}
+
+// --- Statistical distribution functions ---
+function logGamma(z) {
+  const cof = [76.18009172947146,-86.50532032941677,24.01409824083091,-1.231739572450155,0.001208650973866179,-0.000005395239384953];
+  let x = z, y = z, tmp = x + 5.5;
+  tmp -= (x + 0.5) * Math.log(tmp);
+  let ser = 1.000000000190015;
+  for (let j = 0; j < 6; j++) ser += cof[j] / ++y;
+  return -tmp + Math.log(2.5066282746310005 * ser / x);
+}
+function gser(a, x) {
+  if (x <= 0) return 0;
+  const gln = logGamma(a);
+  let ap = a, sum = 1 / a, del = sum;
+  for (let n = 1; n <= 500; n++) {
+    ap += 1; del *= x / ap; sum += del;
+    if (Math.abs(del) < Math.abs(sum) * 1e-12) return sum * Math.exp(-x + a * Math.log(x) - gln);
+  }
+  return sum * Math.exp(-x + a * Math.log(x) - gln);
+}
+function gcf(a, x) {
+  const gln = logGamma(a);
+  let b = x + 1 - a, c = 1e30, d = 1 / b, h = d;
+  for (let i = 1; i <= 500; i++) {
+    const an = -i * (i - a); b += 2;
+    d = an * d + b; if (Math.abs(d) < 1e-30) d = 1e-30;
+    c = b + an / c; if (Math.abs(c) < 1e-30) c = 1e-30;
+    d = 1 / d; const del = d * c; h *= del;
+    if (Math.abs(del - 1) < 1e-12) break;
+  }
+  return Math.exp(-x + a * Math.log(x) - gln) * h;
+}
+function chi2Sf(x, df) {
+  if (x <= 0 || df <= 0) return 1;
+  const a = df / 2, xx = x / 2;
+  return xx < a + 1 ? Math.max(0, Math.min(1, 1 - gser(a, xx))) : Math.max(0, Math.min(1, gcf(a, xx)));
+}
+function betacf(a, b, x) {
+  const qab = a + b, qap = a + 1, qam = a - 1;
+  let c = 1, d = 1 - qab * x / qap;
+  if (Math.abs(d) < 1e-30) d = 1e-30;
+  d = 1 / d; let h = d;
+  for (let m = 1; m <= 300; m++) {
+    const m2 = 2 * m;
+    let aa = m * (b - m) * x / ((qam + m2) * (a + m2));
+    d = 1 + aa * d; if (Math.abs(d) < 1e-30) d = 1e-30;
+    c = 1 + aa / c; if (Math.abs(c) < 1e-30) c = 1e-30;
+    d = 1 / d; h *= d * c;
+    aa = -(a + m) * (qab + m) * x / ((a + m2) * (qap + m2));
+    d = 1 + aa * d; if (Math.abs(d) < 1e-30) d = 1e-30;
+    c = 1 + aa / c; if (Math.abs(c) < 1e-30) c = 1e-30;
+    d = 1 / d; const del = d * c; h *= del;
+    if (Math.abs(del - 1) < 1e-12) break;
+  }
+  return h;
+}
+function betainc(a, b, x) {
+  if (x <= 0) return 0;
+  if (x >= 1) return 1;
+  const bt = Math.exp(logGamma(a + b) - logGamma(a) - logGamma(b) + a * Math.log(x) + b * Math.log(1 - x));
+  return x < (a + 1) / (a + b + 2) ? bt * betacf(a, b, x) / a : 1 - bt * betacf(b, a, 1 - x) / b;
+}
+function tSf(tAbs, df) {
+  if (df <= 0) return 1;
+  return Math.max(0, Math.min(1, betainc(df / 2, 0.5, df / (df + tAbs * tAbs))));
+}
+function fSf(F, df1, df2) {
+  if (F <= 0 || df1 <= 0 || df2 <= 0) return 1;
+  return Math.max(0, Math.min(1, betainc(df2 / 2, df1 / 2, df2 / (df2 + df1 * F))));
+}
+function fmtP(p) {
+  if (p < 1e-250) return '< 1e-250';
+  if (p < 0.0001) return p.toExponential(2);
+  return p.toFixed(4);
+}
+
+// --- Statistical helpers ---
+function quantile(sorted, q) {
+  const pos = q * (sorted.length - 1);
+  const lo = Math.floor(pos), hi = Math.ceil(pos);
+  return lo === hi ? sorted[lo] : sorted[lo] * (hi - pos) + sorted[hi] * (pos - lo);
+}
+function desc(xs) {
+  const n = xs.length;
+  if (!n) return null;
+  const s = [...xs].sort((a, b) => a - b);
+  const mean = xs.reduce((a, b) => a + b, 0) / n;
+  const sd = n > 1 ? Math.sqrt(xs.reduce((a, x) => a + (x - mean) ** 2, 0) / (n - 1)) : 0;
+  return { n, mean, sd, min: s[0], q1: quantile(s, 0.25), med: quantile(s, 0.5), q3: quantile(s, 0.75), max: s[n - 1] };
+}
+function midranks(xs) {
+  const idx = xs.map((v, i) => [v, i]).sort((a, b) => a[0] - b[0]);
+  const r = new Array(xs.length);
+  let i = 0;
+  while (i < idx.length) {
+    let j = i;
+    while (j + 1 < idx.length && idx[j + 1][0] === idx[i][0]) j++;
+    const avg = (i + j) / 2 + 1;
+    for (let k = i; k <= j; k++) r[idx[k][1]] = avg;
+    i = j + 1;
+  }
+  return r;
+}
+function pearson(xs, ys) {
+  const n = xs.length;
+  if (n < 3) return null;
+  const mx = xs.reduce((a, b) => a + b, 0) / n;
+  const my = ys.reduce((a, b) => a + b, 0) / n;
+  let num = 0, dx = 0, dy = 0;
+  for (let i = 0; i < n; i++) {
+    num += (xs[i] - mx) * (ys[i] - my);
+    dx += (xs[i] - mx) ** 2;
+    dy += (ys[i] - my) ** 2;
+  }
+  if (dx === 0 || dy === 0) return null;
+  const r = num / Math.sqrt(dx * dy);
+  const rc = Math.max(-0.99999999, Math.min(0.99999999, r));
+  const t = Math.abs(rc) * Math.sqrt((n - 2) / (1 - rc * rc));
+  return { r, p: tSf(t, n - 2), b1: num / dx, b0: my - (num / dx) * mx, r2: r * r };
+}
+function spearman(xs, ys) {
+  if (xs.length < 3) return null;
+  return pearson(midranks(xs), midranks(ys));
+}
+function anova1(groups) {
+  const keys = Object.keys(groups).filter(k => groups[k].length > 0);
+  const k = keys.length;
+  const all = keys.flatMap(key => groups[key]);
+  const N = all.length;
+  if (k < 2 || N <= k) return null;
+  const grand = all.reduce((a, b) => a + b, 0) / N;
+  let ssb = 0, ssw = 0;
+  for (const key of keys) {
+    const arr = groups[key];
+    const m = arr.reduce((a, b) => a + b, 0) / arr.length;
+    ssb += arr.length * ((m - grand) ** 2);
+    for (const v of arr) ssw += (v - m) ** 2;
+  }
+  const df1 = k - 1, df2 = N - k;
+  const F = ssw > 0 ? (ssb / df1) / (ssw / df2) : 0;
+  const eta2 = (ssb + ssw) > 0 ? ssb / (ssb + ssw) : 0;
+  return { F, df1, df2, p: fSf(F, df1, df2), eta2 };
+}
+function analyze2D(rows, rowFn, colFn, rOrder, cOrder) {
+  const counts = {}, rSet = new Set(), cSet = new Set();
+  for (const r of rows) {
+    const rv = rowFn(r), cv = colFn(r);
+    rSet.add(rv); cSet.add(cv);
+    if (!counts[rv]) counts[rv] = {};
+    counts[rv][cv] = (counts[rv][cv] || 0) + 1;
+  }
+  const rKeys = rOrder.filter(k => rSet.has(k));
+  const cKeys = cOrder.filter(k => cSet.has(k));
+  const R = rKeys.length, C = cKeys.length, N = rows.length;
+  const rt = {}, ct = {};
+  for (const rk of rKeys) {
+    rt[rk] = 0;
+    for (const ck of cKeys) {
+      const v = (counts[rk] && counts[rk][ck]) || 0;
+      rt[rk] += v; ct[ck] = (ct[ck] || 0) + v;
+    }
+  }
+  let chi2 = 0;
+  const adj = {};
+  for (const rk of rKeys) {
+    for (const ck of cKeys) {
+      const o = (counts[rk] && counts[rk][ck]) || 0;
+      const e = N > 0 ? (rt[rk] * ct[ck]) / N : 0;
+      if (e > 0) chi2 += ((o - e) ** 2) / e;
+      const den = N > 0 ? Math.sqrt(e * (1 - rt[rk] / N) * (1 - ct[ck] / N)) : 0;
+      adj[`${rk}|||${ck}`] = den > 0 ? (o - e) / den : 0;
+    }
+  }
+  const df = (R - 1) * (C - 1);
+  const minD = Math.min(R - 1, C - 1);
+  const v = (N > 0 && minD > 0) ? Math.sqrt(chi2 / (N * minD)) : 0;
+  return { N, R, C, df, rKeys, cKeys, counts, rt, ct, chi2, p: df > 0 ? chi2Sf(chi2, df) : 1, v, adj };
+}
+
+// --- Tooltip ---
+const tooltipEl = document.getElementById('tooltip');
+function bindTooltips(container) {
+  container.querySelectorAll('[data-tip]').forEach(el => {
+    el.addEventListener('mouseenter', () => {
+      tooltipEl.innerHTML = el.getAttribute('data-tip');
+      tooltipEl.style.display = 'block';
+    });
+    el.addEventListener('mousemove', e => {
+      tooltipEl.style.left = Math.min(window.innerWidth - 295, e.clientX + 14) + 'px';
+      tooltipEl.style.top = Math.min(window.innerHeight - 100, e.clientY + 14) + 'px';
+    });
+    el.addEventListener('mouseleave', () => { tooltipEl.style.display = 'none'; });
+  });
+}
+
+// --- Filtering ---
+function initOccupations() {
+  const cnt = {};
+  for (const r of ALL_ROWS) cnt[r[3]] = (cnt[r[3]] || 0) + 1;
+  ALL_OCCUPATIONS = Object.keys(cnt).sort((a, b) => cnt[b] - cnt[a]);
+  state.occupation = new Set(ALL_OCCUPATIONS);
+}
+
+function matchNumeric(r) {
+  return r[2] >= state.minAge && r[2] <= state.maxAge &&
+         r[4] >= state.minSleep && r[4] <= state.maxSleep &&
+         r[7] >= state.minStress && r[7] <= state.maxStress;
+}
+
+function getFilteredRows() {
+  const bSet = bmiSet();
+  return ALL_ROWS.filter(r => {
+    if (state.uniqueOnly && !r[14]) return false;
+    if (!matchNumeric(r)) return false;
+    if (!state.disorder.has(r[13])) return false;
+    if (!bSet.has(bmiOf(r))) return false;
+    if (!state.gender.has(r[1])) return false;
+    if (!state.occupation.has(r[3])) return false;
+    return true;
+  });
+}
+
+function renderChips() {
+  const dTot = {}, bTot = {}, gTot = {}, oTot = {};
+  const dOther = {}, bOther = {}, gOther = {}, oOther = {};
+  const bSet = bmiSet();
+
+  for (const r of ALL_ROWS) {
+    const d = r[13], b = bmiOf(r), g = r[1], o = r[3];
+    dTot[d] = (dTot[d] || 0) + 1;
+    bTot[b] = (bTot[b] || 0) + 1;
+    gTot[g] = (gTot[g] || 0) + 1;
+    oTot[o] = (oTot[o] || 0) + 1;
+
+    if (state.uniqueOnly && !r[14]) continue;
+    if (!matchNumeric(r)) continue;
+
+    if (bSet.has(b) && state.gender.has(g) && state.occupation.has(o)) dOther[d] = (dOther[d] || 0) + 1;
+    if (state.disorder.has(d) && state.gender.has(g) && state.occupation.has(o)) bOther[b] = (bOther[b] || 0) + 1;
+    if (state.disorder.has(d) && bSet.has(b) && state.occupation.has(o)) gOther[g] = (gOther[g] || 0) + 1;
+    if (state.disorder.has(d) && bSet.has(b) && state.gender.has(g)) oOther[o] = (oOther[o] || 0) + 1;
+  }
+
+  function chipHtml(grp, val, active, matched, total) {
+    const zCls = matched === 0 ? 'zero-match' : '';
+    const aCls = active ? 'active' : '';
+    const tip = `<strong>${esc(val)}</strong><br/>Arvestatud muude filtrite tõttu: <b>${matched}</b><br/>Kogu tabelis üldse: <b>${total}</b>`;
+    return `<span class="chip ${aCls} ${zCls}" data-group="${grp}" data-val="${esc(val)}" data-tip="${esc(tip)}">` +
+      `<span>${esc(val)}</span>` +
+      `<span class="cnt"><span class="cnt-match">${matched}</span><span class="cnt-sep">/</span><span class="cnt-tot">${total}</span></span>` +
+      `</span>`;
+  }
+
+  const dWrap = document.getElementById('chips-disorder');
+  const bWrap = document.getElementById('chips-bmi');
+  const gWrap = document.getElementById('chips-gender');
+  const oWrap = document.getElementById('chips-occupation');
+
+  dWrap.innerHTML = DIS_ORDER.map(d => chipHtml('disorder', d, state.disorder.has(d), dOther[d] || 0, dTot[d] || 0)).join('');
+  bWrap.innerHTML = bmiOrder().map(b => chipHtml('bmi', b, bSet.has(b), bOther[b] || 0, bTot[b] || 0)).join('');
+  gWrap.innerHTML = GENDER_ORDER.map(g => chipHtml('gender', g, state.gender.has(g), gOther[g] || 0, gTot[g] || 0)).join('');
+  oWrap.innerHTML = ALL_OCCUPATIONS.map(o => chipHtml('occupation', o, state.occupation.has(o), oOther[o] || 0, oTot[o] || 0)).join('');
+
+  [dWrap, bWrap, gWrap, oWrap].forEach(w => bindTooltips(w));
+
+  document.querySelectorAll('.chip').forEach(ch => {
+    ch.addEventListener('click', () => {
+      tooltipEl.style.display = 'none';
+      const grp = ch.getAttribute('data-group');
+      const val = ch.getAttribute('data-val');
+      const tgt = grp === 'disorder' ? state.disorder : grp === 'bmi' ? bmiSet() : grp === 'gender' ? state.gender : state.occupation;
+      if (tgt.has(val)) tgt.delete(val); else tgt.add(val);
+      updateAll();
+    });
+  });
+}
+
+// --- KPIs & Stats ---
+function renderKPIs(rows) {
+  const totAll = ALL_ROWS.length;
+  document.getElementById('hdrTotal').textContent = totAll;
+  const n = rows.length;
+  const nUniq = rows.filter(r => r[14]).length;
+  const sl = desc(rows.map(r => r[4]));
+  const qu = desc(rows.map(r => r[5]));
+  const st = desc(rows.map(r => r[7]));
+  const disCnt = rows.filter(r => r[13] !== 'None').length;
+
+  document.getElementById('kpiGrid').innerHTML = `
+    <div class="kpi-card">
+      <div class="kpi-label">Valitud kirjeid</div>
+      <div class="kpi-val">${n}</div>
+      <div class="kpi-sub">${((100 * n) / totAll).toFixed(1)}% tabelist (unikaalseid profiile: ${nUniq})</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-label">Keskmine une kestus</div>
+      <div class="kpi-val">${sl ? sl.mean.toFixed(2) + ' h' : '--'}</div>
+      <div class="kpi-sub">${sl ? `Mediaan ${sl.med.toFixed(1)} h (vahemik ${sl.min}–${sl.max})` : 'Andmed puuduvad'}</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-label">Une kvaliteet / Stress</div>
+      <div class="kpi-val">${qu ? `${qu.mean.toFixed(2)} / ${st.mean.toFixed(2)}` : '--'}</div>
+      <div class="kpi-sub">${qu ? `Kvaliteet (4–9) vs stressitase (3–8)` : 'Andmed puuduvad'}</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-label">Unehäirete osakaal</div>
+      <div class="kpi-val">${n ? ((100 * disCnt) / n).toFixed(1) + '%' : '--'}</div>
+      <div class="kpi-sub">${n ? `${disCnt} juhtu (${n - disCnt} häireta)` : 'Andmed puuduvad'}</div>
+    </div>
+  `;
+
+  const notice = document.getElementById('dupNotice');
+  if (!state.uniqueOnly && n > nUniq) {
+    notice.innerHTML = `<strong>Märkus korduvprofiilide kohta:</strong> Praeguses valikus (${n} rida) on <strong>${nUniq}</strong> unikaalset profiili. Lülita vasakul sisse <em>"Ainult unikaalsed profiilid"</em>, et kontrollida tulemuste tundlikkust ilma kordusteta.`;
+    notice.style.display = 'block';
+  } else {
+    notice.style.display = 'none';
+  }
+}
+
+function renderStats(rows) {
+  const wrap = document.getElementById('statsGrid');
+  if (rows.length < 3) {
+    wrap.innerHTML = '<div class="empty-state">Statistiliste testide arvutamiseks on vaja vähemalt 3 kirjet.</div>';
+    return;
+  }
+
+  const pSQ = pearson(rows.map(r => r[7]), rows.map(r => r[5]));
+  const sSQ = spearman(rows.map(r => r[7]), rows.map(r => r[5]));
+  const pSD = pearson(rows.map(r => r[7]), rows.map(r => r[4]));
+  const pHR = pearson(rows.map(r => r[11]), rows.map(r => r[5]));
+
+  const bmiRes = analyze2D(rows, r => bmiOf(r), r => r[13], bmiOrder(), DIS_ORDER);
+  const occRes = analyze2D(rows, r => r[3], r => r[13], ALL_OCCUPATIONS, DIS_ORDER);
+
+  const grpsDur = {}, grpsSbp = {}, grpsQual = {};
+  for (const d of DIS_ORDER) {
+    const sub = rows.filter(r => r[13] === d);
+    if (sub.length) {
+      grpsDur[d] = sub.map(r => r[4]);
+      grpsSbp[d] = sub.map(r => r[9]);
+      grpsQual[d] = sub.map(r => r[5]);
+    }
+  }
+  const avDur = anova1(grpsDur), avSbp = anova1(grpsSbp), avQual = anova1(grpsQual);
+
+  wrap.innerHTML = `
+    <div class="stat-box">
+      <h4>Korrelatsioonid (n = ${rows.length})</h4>
+      <div class="stat-row"><span>Stress ↔ Une kvaliteet (r / ρ)</span><span>${pSQ ? `${pSQ.r.toFixed(3)} / ${sSQ.r.toFixed(3)}` : '--'}</span></div>
+      <div class="stat-row"><span>Stress ↔ Une kvaliteet p</span><span>${pSQ ? fmtP(pSQ.p) : '--'}</span></div>
+      <div class="stat-row"><span>Stress ↔ Une kestus (r)</span><span>${pSD ? `${pSD.r.toFixed(3)} (p=${fmtP(pSD.p)})` : '--'}</span></div>
+      <div class="stat-row"><span>Pulss ↔ Une kvaliteet (r)</span><span>${pHR ? `${pHR.r.toFixed(3)} (p=${fmtP(pHR.p)})` : '--'}</span></div>
+    </div>
+    <div class="stat-box">
+      <h4>Unehäirete rühmade ANOVA</h4>
+      <div class="stat-row"><span>Une kestus (F / η²)</span><span>${avDur ? `${avDur.F.toFixed(1)} / ${avDur.eta2.toFixed(3)} (p=${fmtP(avDur.p)})` : 'Vaja ≥2 rühma'}</span></div>
+      <div class="stat-row"><span>Une kvaliteet (F / η²)</span><span>${avQual ? `${avQual.F.toFixed(1)} / ${avQual.eta2.toFixed(3)} (p=${fmtP(avQual.p)})` : 'Vaja ≥2 rühma'}</span></div>
+      <div class="stat-row"><span>Süstoolne BP (F / η²)</span><span>${avSbp ? `${avSbp.F.toFixed(1)} / ${avSbp.eta2.toFixed(3)} (p=${fmtP(avSbp.p)})` : 'Vaja ≥2 rühma'}</span></div>
+    </div>
+    <div class="stat-box">
+      <h4>Kategoorilised seosed (χ²)</h4>
+      <div class="stat-row"><span>KMI × Unehäire</span><span>${bmiRes.df > 0 ? `χ²=${bmiRes.chi2.toFixed(1)}, V=${bmiRes.v.toFixed(3)} (p=${fmtP(bmiRes.p)})` : 'Vaja ≥2×2'}</span></div>
+      <div class="stat-row"><span>Amet × Unehäire</span><span>${occRes.df > 0 ? `χ²=${occRes.chi2.toFixed(1)}, V=${occRes.v.toFixed(3)} (p=${fmtP(occRes.p)})` : 'Vaja ≥2×2'}</span></div>
+    </div>
+  `;
+}
+
+// --- Chart 1: Histograms ---
+function renderDistChart(rows) {
+  const el = document.getElementById('chartDist');
+  if (!rows.length) { el.innerHTML = '<div class="empty-state">Valitud filtritele ei vasta ühtegi kirjet.</div>'; return; }
+
+  const bins = [[5.8,6.2],[6.2,6.6],[6.6,7.0],[7.0,7.4],[7.4,7.8],[7.8,8.2],[8.2,8.7]];
+  const bItems = bins.map(([lo, hi]) => [`${lo.toFixed(1)}–${Math.min(8.5,hi).toFixed(1)}`, rows.filter(r => r[4] >= lo && r[4] < hi).length]);
+  const qItems = [4,5,6,7,8,9].map(v => [String(v), rows.filter(r => r[5] === v).length]);
+  const sItems = [3,4,5,6,7,8].map(v => [String(v), rows.filter(r => r[7] === v).length]);
+
+  const W = 1040, H = 225;
+  const panels = [
+    { x: 10, w: 335, title: 'Une kestus (h)', items: bItems, col: '#2563eb' },
+    { x: 360, w: 325, title: 'Une kvaliteet (4–9)', items: qItems, col: '#0d9488' },
+    { x: 700, w: 330, title: 'Stressitase (3–8)', items: sItems, col: '#d97706' }
+  ];
+
+  let svg = `<svg viewBox="0 0 ${W} ${H}" xmlns="http://www.w3.org/2000/svg">`;
+  for (const p of panels) {
+    svg += `<rect x="${p.x}" y="4" width="${p.w}" height="${H - 8}" rx="8" fill="#f8fafc" stroke="#e2e8f0"/>`;
+    svg += `<text x="${p.x + 14}" y="26" font-size="12.5" font-weight="700" fill="#0f172a">${esc(p.title)}</text>`;
+    const mx = Math.max(...p.items.map(it => it[1]), 1);
+    const cx0 = p.x + 18, cw = p.w - 36, cy0 = 44, ch = 135;
+    const bw = cw / p.items.length - 6;
+    p.items.forEach(([lbl, val], idx) => {
+      const bx = cx0 + 3 + idx * (bw + 6);
+      const bh = val ? Math.max(3, ch * (val / (mx * 1.15))) : 0;
+      const by = cy0 + ch - bh;
+      const pct = ((100 * val) / rows.length).toFixed(1);
+      const tip = `<strong>${esc(p.title)}: ${esc(lbl)}</strong><br/>Kirjeid: ${val} (${pct}%)`;
+      svg += `<g data-tip="${esc(tip)}">`;
+      if (bh > 0) svg += `<rect x="${bx.toFixed(1)}" y="${by.toFixed(1)}" width="${bw.toFixed(1)}" height="${bh.toFixed(1)}" rx="3" fill="${p.col}"/>`;
+      svg += `<text x="${(bx + bw / 2).toFixed(1)}" y="${(by - 4).toFixed(1)}" text-anchor="middle" font-size="10" font-weight="700" fill="#334155">${val}</text>`;
+      svg += `<text x="${(bx + bw / 2).toFixed(1)}" y="${cy0 + ch + 16}" text-anchor="middle" font-size="9.5" fill="#475569">${esc(lbl)}</text>`;
+      svg += `</g>`;
+    });
+  }
+  svg += `</svg>`;
+  el.innerHTML = svg;
+  bindTooltips(el);
+}
+
+// --- Chart 2: Stress Scatter ---
+function renderScatterChart(rows) {
+  const el = document.getElementById('chartScatter');
+  if (!rows.length) { el.innerHTML = '<div class="empty-state">Andmed puuduvad.</div>'; return; }
+  const isQual = state.scatterY === 'Quality of Sleep';
+  const yIdx = isQual ? 5 : 4;
+  const ylim = isQual ? [3.5, 9.5] : [5.5, 8.8];
+  const yTicks = isQual ? [4,5,6,7,8,9] : [6.0,6.5,7.0,7.5,8.0,8.5];
+
+  const W = 540, H = 335, cx0 = 50, cy0 = 24, cw = W - 70, ch = 250;
+  const xlim = [2.4, 8.6];
+  const sx = x => cx0 + cw * (x - xlim[0]) / (xlim[1] - xlim[0]);
+  const sy = y => cy0 + ch - ch * (y - ylim[0]) / (ylim[1] - ylim[0]);
+
+  let svg = `<svg viewBox="0 0 ${W} ${H}" xmlns="http://www.w3.org/2000/svg">`;
+  svg += `<rect x="${cx0}" y="${cy0}" width="${cw}" height="${ch}" fill="#ffffff" stroke="#cbd5e1"/>`;
+  for (let xv = 3; xv <= 8; xv++) {
+    const gx = sx(xv);
+    svg += `<line x1="${gx.toFixed(1)}" y1="${cy0}" x2="${gx.toFixed(1)}" y2="${cy0 + ch}" stroke="#f1f5f9"/>`;
+    svg += `<text x="${gx.toFixed(1)}" y="${cy0 + ch + 16}" text-anchor="middle" font-size="11" fill="#64748b">${xv}</text>`;
+  }
+  for (const yv of yTicks) {
+    const gy = sy(yv);
+    svg += `<line x1="${cx0}" y1="${gy.toFixed(1)}" x2="${cx0 + cw}" y2="${gy.toFixed(1)}" stroke="#f1f5f9"/>`;
+    svg += `<text x="${cx0 - 8}" y="${(gy + 4).toFixed(1)}" text-anchor="end" font-size="11" fill="#64748b">${yv}</text>`;
+  }
+
+  const pts = {};
+  for (const r of rows) {
+    const key = `${r[7]}|||${r[yIdx]}|||${r[13]}`;
+    if (!pts[key]) pts[key] = [r[7], r[yIdx], r[13], 0];
+    pts[key][3]++;
+  }
+  const dx = { None: -0.10, Insomnia: 0, 'Sleep Apnea': 0.10 };
+  Object.values(pts).sort((a, b) => b[3] - a[3]).forEach(([xv, yv, d, cnt]) => {
+    const rad = 3.5 + 1.8 * Math.sqrt(cnt);
+    const tip = `<strong>${esc(d)}</strong><br/>Stress: ${xv}<br/>${isQual ? 'Une kvaliteet' : 'Une kestus'}: ${yv}<br/>Vaatlusi: ${cnt}`;
+    svg += `<circle cx="${sx(xv + dx[d]).toFixed(1)}" cy="${sy(yv).toFixed(1)}" r="${rad.toFixed(1)}" fill="${DIS_COLORS[d]}" opacity="0.78" stroke="#ffffff" stroke-width="0.9" data-tip="${esc(tip)}"/>`;
+  });
+
+  const reg = pearson(rows.map(r => r[7]), rows.map(r => r[yIdx]));
+  if (reg) {
+    const x1 = 2.8, x2 = 8.2;
+    const y1 = Math.max(ylim[0], Math.min(ylim[1], reg.b0 + reg.b1 * x1));
+    const y2 = Math.max(ylim[0], Math.min(ylim[1], reg.b0 + reg.b1 * x2));
+    svg += `<line x1="${sx(x1).toFixed(1)}" y1="${sy(y1).toFixed(1)}" x2="${sx(x2).toFixed(1)}" y2="${sy(y2).toFixed(1)}" stroke="#0f172a" stroke-width="2" stroke-dasharray="6,4"/>`;
+    svg += `<text x="${cx0 + 10}" y="${cy0 + 18}" font-size="11" font-weight="700" fill="#0f172a">r = ${reg.r.toFixed(3)}, R² = ${reg.r2.toFixed(3)}</text>`;
+  }
+  svg += `<text x="${cx0 + cw / 2}" y="${cy0 + ch + 36}" text-anchor="middle" font-size="11.5" fill="#475569">Stressitase (3–8)</text>`;
+  svg += `</svg>`;
+  el.innerHTML = svg;
+  bindTooltips(el);
+}
+
+// --- Chart 3: Blood Pressure Map ---
+function renderBPChart(rows) {
+  const el = document.getElementById('chartBP');
+  if (!rows.length) { el.innerHTML = '<div class="empty-state">Andmed puuduvad.</div>'; return; }
+
+  const W = 540, H = 335, cx0 = 50, cy0 = 24, cw = W - 70, ch = 250;
+  const xlim = [112, 145], ylim = [72, 98];
+  const sx = x => cx0 + cw * (x - xlim[0]) / (xlim[1] - xlim[0]);
+  const sy = y => cy0 + ch - ch * (y - ylim[0]) / (ylim[1] - ylim[0]);
+
+  let svg = `<svg viewBox="0 0 ${W} ${H}" xmlns="http://www.w3.org/2000/svg">`;
+  svg += `<rect x="${cx0}" y="${cy0}" width="${cw}" height="${ch}" fill="#ffffff" stroke="#cbd5e1"/>`;
+  svg += `<line x1="${sx(130).toFixed(1)}" y1="${cy0}" x2="${sx(130).toFixed(1)}" y2="${cy0 + ch}" stroke="#94a3b8" stroke-dasharray="4,3"/>`;
+  svg += `<line x1="${cx0}" y1="${sy(85).toFixed(1)}" x2="${cx0 + cw}" y2="${sy(85).toFixed(1)}" stroke="#94a3b8" stroke-dasharray="4,3"/>`;
+  svg += `<text x="${sx(130) + 4}" y="${cy0 + 14}" font-size="10" fill="#64748b">SBP 130</text>`;
+  for (const xv of [115,120,125,130,135,140]) svg += `<text x="${sx(xv).toFixed(1)}" y="${cy0 + ch + 16}" text-anchor="middle" font-size="11" fill="#64748b">${xv}</text>`;
+  for (const yv of [75,80,85,90,95]) svg += `<text x="${cx0 - 8}" y="${(sy(yv) + 4).toFixed(1)}" text-anchor="end" font-size="11" fill="#64748b">${yv}</text>`;
+
+  const pts = {};
+  for (const r of rows) {
+    const key = `${r[9]}|||${r[10]}|||${r[13]}`;
+    if (!pts[key]) pts[key] = [r[9], r[10], r[13], 0];
+    pts[key][3]++;
+  }
+  const dx = { None: -0.32, Insomnia: 0, 'Sleep Apnea': 0.32 };
+  Object.values(pts).sort((a, b) => b[3] - a[3]).forEach(([xv, yv, d, cnt]) => {
+    const rad = 3.5 + 1.8 * Math.sqrt(cnt);
+    const tip = `<strong>${esc(d)}</strong><br/>Vererõhk: ${xv}/${yv} mmHg<br/>Vaatlusi: ${cnt}`;
+    svg += `<circle cx="${sx(xv + dx[d]).toFixed(1)}" cy="${sy(yv).toFixed(1)}" r="${rad.toFixed(1)}" fill="${DIS_COLORS[d]}" opacity="0.78" stroke="#ffffff" stroke-width="0.9" data-tip="${esc(tip)}"/>`;
+  });
+  svg += `<text x="${cx0 + cw / 2}" y="${cy0 + ch + 36}" text-anchor="middle" font-size="11.5" fill="#475569">Süstoolne vererõhk (mmHg)</text>`;
+  svg += `</svg>`;
+  el.innerHTML = svg;
+  bindTooltips(el);
+}
+
+// --- Chart 4: Boxplots ---
+function renderBoxplots(rows) {
+  const el = document.getElementById('chartBoxplots');
+  if (!rows.length) { el.innerHTML = '<div class="empty-state">Andmed puuduvad.</div>'; return; }
+
+  const specs = [
+    { idx: 4, title: 'Une kestus (h)', ylim: [5.5, 8.8], ticks: [6,7,8], fmt: v => v.toFixed(2) },
+    { idx: 5, title: 'Une kvaliteet (4–9)', ylim: [3.5, 9.5], ticks: [4,6,8], fmt: v => v.toFixed(2) },
+    { idx: 9, title: 'Süstoolne BP (mmHg)', ylim: [112, 145], ticks: [115,125,135,145], fmt: v => v.toFixed(1) },
+    { idx: 12, title: 'Päevased sammud', ylim: [2500, 10500], ticks: [3000,6000,9000], fmt: v => Math.round(v) }
+  ];
+
+  const W = 1040, H = 250;
+  let svg = `<svg viewBox="0 0 ${W} ${H}" xmlns="http://www.w3.org/2000/svg">`;
+  specs.forEach((sp, si) => {
+    const px = 8 + si * 258, pw = 248, py = 6, ph = H - 12;
+    svg += `<rect x="${px}" y="${py}" width="${pw}" height="${ph}" rx="8" fill="#f8fafc" stroke="#e2e8f0"/>`;
+    svg += `<text x="${px + 12}" y="${py + 22}" font-size="12" font-weight="700" fill="#0f172a">${esc(sp.title)}</text>`;
+    const cx0 = px + 44, cy0 = py + 36, cw = pw - 56, ch = 152;
+    const sy = v => cy0 + ch - ch * (v - sp.ylim[0]) / (sp.ylim[1] - sp.ylim[0]);
+    svg += `<rect x="${cx0}" y="${cy0}" width="${cw}" height="${ch}" fill="#ffffff" stroke="#cbd5e1"/>`;
+    for (const t of sp.ticks) {
+      const gy = sy(t);
+      svg += `<line x1="${cx0}" y1="${gy.toFixed(1)}" x2="${cx0 + cw}" y2="${gy.toFixed(1)}" stroke="#f1f5f9"/>`;
+      svg += `<text x="${cx0 - 5}" y="${(gy + 3).toFixed(1)}" text-anchor="end" font-size="9.5" fill="#64748b">${t}</text>`;
+    }
+    const slot = cw / 3, bw = 34;
+    DIS_ORDER.forEach((d, di) => {
+      const vals = rows.filter(r => r[13] === d).map(r => r[sp.idx]);
+      const xc = cx0 + di * slot + slot / 2;
+      const lblD = d === 'Sleep Apnea' ? 'Apnea' : d;
+      svg += `<text x="${xc.toFixed(1)}" y="${cy0 + ch + 15}" text-anchor="middle" font-size="10" font-weight="600" fill="#334155">${lblD}</text>`;
+      if (!vals.length) {
+        svg += `<text x="${xc.toFixed(1)}" y="${cy0 + ch / 2}" text-anchor="middle" font-size="10" fill="#94a3b8">–</text>`;
+        return;
+      }
+      const st = desc(vals);
+      const yMin = sy(st.min), yQ1 = sy(st.q1), yMed = sy(st.med), yQ3 = sy(st.q3), yMax = sy(st.max), yMean = sy(st.mean);
+      const col = DIS_COLORS[d];
+      const tip = `<strong>${esc(d)} — ${esc(sp.title)}</strong><br/>n = ${st.n}<br/>Keskmine: ${sp.fmt(st.mean)}<br/>Mediaan: ${sp.fmt(st.med)} (Q1=${sp.fmt(st.q1)}, Q3=${sp.fmt(st.q3)})`;
+      svg += `<g data-tip="${esc(tip)}">`;
+      svg += `<line x1="${xc.toFixed(1)}" y1="${yMax.toFixed(1)}" x2="${xc.toFixed(1)}" y2="${yMin.toFixed(1)}" stroke="${col}" stroke-width="1.5"/>`;
+      svg += `<rect x="${(xc - bw / 2).toFixed(1)}" y="${yQ3.toFixed(1)}" width="${bw}" height="${Math.max(3, yQ1 - yQ3).toFixed(1)}" rx="3" fill="${col}" opacity="0.78" stroke="${col}"/>`;
+      svg += `<line x1="${(xc - bw / 2).toFixed(1)}" y1="${yMed.toFixed(1)}" x2="${(xc + bw / 2).toFixed(1)}" y2="${yMed.toFixed(1)}" stroke="#0f172a" stroke-width="2"/>`;
+      svg += `<polygon points="${xc.toFixed(1)},${(yMean - 4).toFixed(1)} ${(xc + 4).toFixed(1)},${yMean.toFixed(1)} ${xc.toFixed(1)},${(yMean + 4).toFixed(1)} ${(xc - 4).toFixed(1)},${yMean.toFixed(1)}" fill="#ffffff" stroke="#0f172a" stroke-width="1"/>`;
+      svg += `</g>`;
+    });
+  });
+  svg += `</svg>`;
+  el.innerHTML = svg;
+  bindTooltips(el);
+}
+
+// --- Chart 5: BMI & Occupation Stacked Bars ---
+function renderBarsChart(rows) {
+  const el = document.getElementById('chartBars');
+  if (!rows.length) { el.innerHTML = '<div class="empty-state">Andmed puuduvad.</div>'; return; }
+
+  const resB = analyze2D(rows, r => bmiOf(r), r => r[13], bmiOrder(), DIS_ORDER);
+  const resO = analyze2D(rows, r => r[3], r => r[13], ALL_OCCUPATIONS, DIS_ORDER);
+
+  const rowH = 30;
+  const maxRows = Math.max(resB.rKeys.length, resO.rKeys.length, 3);
+  const W = 1040, H = Math.max(190, 56 + maxRows * rowH);
+  let svg = `<svg viewBox="0 0 ${W} ${H}" xmlns="http://www.w3.org/2000/svg">`;
+
+  const panels = [
+    { x: 10, w: 485, title: 'KMI rühmad × Unehäire', res: resB, lblW: 110 },
+    { x: 515, w: 515, title: 'Ametid × Unehäire', res: resO, lblW: 135 }
+  ];
+
+  for (const p of panels) {
+    svg += `<rect x="${p.x}" y="4" width="${p.w}" height="${H - 8}" rx="8" fill="#f8fafc" stroke="#e2e8f0"/>`;
+    svg += `<text x="${p.x + 14}" y="26" font-size="12.5" font-weight="700" fill="#0f172a">${esc(p.title)}</text>`;
+    const bx = p.x + p.lblW, bw = p.w - p.lblW - 56;
+    p.res.rKeys.forEach((rk, ri) => {
+      const ry = 42 + ri * rowH;
+      const tot = p.res.rt[rk];
+      svg += `<text x="${bx - 8}" y="${ry + 16}" text-anchor="end" font-size="11" font-weight="600" fill="#0f172a">${esc(rk)}</text>`;
+      let cx = bx;
+      DIS_ORDER.forEach(d => {
+        const cnt = (p.res.counts[rk] && p.res.counts[rk][d]) || 0;
+        if (!cnt) return;
+        const frac = cnt / tot;
+        const sw = bw * frac;
+        const z = p.res.adj[`${rk}|||${d}`] || 0;
+        const tip = `<strong>${esc(rk)} × ${esc(d)}</strong><br/>Arv: ${cnt} / ${tot} (${(100 * frac).toFixed(1)}%)<br/>Jääk z = ${z >= 0 ? '+' : ''}${z.toFixed(2)}`;
+        svg += `<g data-tip="${esc(tip)}">`;
+        svg += `<rect x="${cx.toFixed(1)}" y="${ry + 2}" width="${sw.toFixed(1)}" height="20" fill="${DIS_COLORS[d]}"/>`;
+        if (sw >= 28) svg += `<text x="${(cx + sw / 2).toFixed(1)}" y="${ry + 16}" text-anchor="middle" font-size="9.5" font-weight="700" fill="#ffffff">${Math.round(100 * frac)}%</text>`;
+        svg += `</g>`;
+        cx += sw;
+      });
+      svg += `<text x="${bx + bw + 6}" y="${ry + 16}" font-size="10.5" fill="#475569">n=${tot}</text>`;
+    });
+  }
+  svg += `</svg>`;
+  el.innerHTML = svg;
+  bindTooltips(el);
+}
+
+// --- Table & CSV Export ---
+let lastExportRows = [];
+function renderTable(rows) {
+  const wrap = document.getElementById('tableWrap');
+  if (!rows.length) {
+    wrap.innerHTML = '<div class="empty-state">Valitud filtritele ei vasta ühtegi kirjet.</div>';
+    lastExportRows = [];
+    return;
+  }
+
+  if (state.tableMode === 'occ') {
+    const occs = ALL_OCCUPATIONS.filter(o => rows.some(r => r[3] === o));
+    const header = ['Amet', 'n', 'Vanus', 'Uni (h)', 'Kvaliteet', 'Stress', 'SBP/DBP', 'Pulss', 'Sammud', 'Haire (%)'];
+    const tblRows = occs.map(o => {
+      const sub = rows.filter(r => r[3] === o);
+      const n = sub.length;
+      const avg = idx => sub.reduce((a, r) => a + r[idx], 0) / n;
+      const disP = (100 * sub.filter(r => r[13] !== 'None').length) / n;
+      return [o, n, avg(2).toFixed(1), avg(4).toFixed(2), avg(5).toFixed(2), avg(7).toFixed(2), `${avg(9).toFixed(0)}/${avg(10).toFixed(0)}`, avg(11).toFixed(1), Math.round(avg(12)), `${disP.toFixed(1)}%`];
+    });
+    lastExportRows = [header, ...tblRows];
+    wrap.innerHTML = `<table><thead><tr>${header.map(h => `<th>${esc(h)}</th>`).join('')}</tr></thead><tbody>` +
+      tblRows.map(tr => `<tr>${tr.map(v => `<td>${esc(v)}</td>`).join('')}</tr>`).join('') + `</tbody></table>`;
+  } else if (state.tableMode === 'bmi') {
+    const res = analyze2D(rows, r => bmiOf(r), r => r[13], bmiOrder(), DIS_ORDER);
+    const header = ['KMI', ...res.cKeys, 'Kokku'];
+    const tblRows = res.rKeys.map(rk => [
+      rk,
+      ...res.cKeys.map(ck => {
+        const c = (res.counts[rk] && res.counts[rk][ck]) || 0;
+        return `${c} (${((100 * c) / res.rt[rk]).toFixed(1)}%)`;
+      }),
+      res.rt[rk]
+    ]);
+    lastExportRows = [header, ...res.rKeys.map(rk => [rk, ...res.cKeys.map(ck => (res.counts[rk] && res.counts[rk][ck]) || 0), res.rt[rk]])];
+    wrap.innerHTML = `<table><thead><tr>${header.map(h => `<th>${esc(h)}</th>`).join('')}</tr></thead><tbody>` +
+      tblRows.map(tr => `<tr>${tr.map(v => `<td>${esc(v)}</td>`).join('')}</tr>`).join('') + `</tbody></table>`;
+  } else {
+    const header = ['ID', 'Sugu', 'Vanus', 'Amet', 'Uni(h)', 'Kval', 'Aktiiv', 'Stress', 'KMI', 'Vererõhk', 'Pulss', 'Sammud', 'Unehäire'];
+    const slice = rows.slice(0, 100);
+    lastExportRows = [header, ...rows.map(r => [r[0], r[1], r[2], r[3], r[4], r[5], r[6], r[7], bmiOf(r), `${r[9]}/${r[10]}`, r[11], r[12], r[13]])];
+    wrap.innerHTML = `<table><thead><tr>${header.map(h => `<th>${esc(h)}</th>`).join('')}</tr></thead><tbody>` +
+      slice.map(r => `<tr><td>${r[0]}</td><td>${esc(r[1])}</td><td>${r[2]}</td><td>${esc(r[3])}</td><td>${r[4]}</td><td>${r[5]}</td><td>${r[6]}</td><td>${r[7]}</td><td>${esc(bmiOf(r))}</td><td>${r[9]}/${r[10]}</td><td>${r[11]}</td><td>${r[12]}</td><td>${esc(r[13])}</td></tr>`).join('') +
+      `</tbody></table>`;
+  }
+}
+
+function updateAll() {
+  renderChips();
+  const rows = getFilteredRows();
+  renderKPIs(rows);
+  renderStats(rows);
+  renderDistChart(rows);
+  renderScatterChart(rows);
+  renderBPChart(rows);
+  renderBoxplots(rows);
+  renderBarsChart(rows);
+  renderTable(rows);
+}
+
+// --- Bindings ---
+document.getElementById('chkUniqueOnly').addEventListener('change', e => { state.uniqueOnly = e.target.checked; updateAll(); });
+document.getElementById('chkMergeBMI').addEventListener('change', e => { state.mergeBMI = e.target.checked; updateAll(); });
+
+function bindRange(idMin, idMax, lblId, keyMin, keyMax, isFloat) {
+  const elMin = document.getElementById(idMin), elMax = document.getElementById(idMax), lbl = document.getElementById(lblId);
+  const sync = () => {
+    const v1 = isFloat ? parseFloat(elMin.value) : parseInt(elMin.value, 10);
+    const v2 = isFloat ? parseFloat(elMax.value) : parseInt(elMax.value, 10);
+    if (!isNaN(v1)) state[keyMin] = v1;
+    if (!isNaN(v2)) state[keyMax] = v2;
+    lbl.textContent = `${state[keyMin]}–${state[keyMax]}`;
+    updateAll();
+  };
+  elMin.addEventListener('input', sync);
+  elMax.addEventListener('input', sync);
+}
+bindRange('minAge', 'maxAge', 'lblAgeRange', 'minAge', 'maxAge', false);
+bindRange('minSleep', 'maxSleep', 'lblSleepRange', 'minSleep', 'maxSleep', true);
+bindRange('minStress', 'maxStress', 'lblStressRange', 'minStress', 'maxStress', false);
+
+document.querySelectorAll('[data-select-all]').forEach(btn => {
+  btn.addEventListener('click', () => {
+    const g = btn.getAttribute('data-select-all');
+    if (g === 'disorder') state.disorder = new Set(DIS_ORDER);
+    else if (g === 'bmi') { bmiOrder().forEach(x => bmiSet().add(x)); }
+    else if (g === 'gender') state.gender = new Set(GENDER_ORDER);
+    else state.occupation = new Set(ALL_OCCUPATIONS);
+    updateAll();
+  });
+});
+document.querySelectorAll('[data-clear]').forEach(btn => {
+  btn.addEventListener('click', () => {
+    const g = btn.getAttribute('data-clear');
+    if (g === 'disorder') state.disorder.clear();
+    else if (g === 'bmi') bmiSet().clear();
+    else if (g === 'gender') state.gender.clear();
+    else state.occupation.clear();
+    updateAll();
+  });
+});
+
+document.querySelectorAll('[data-sc]').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('[data-sc]').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    state.scatterY = btn.getAttribute('data-sc');
+    renderScatterChart(getFilteredRows());
+  });
+});
+document.querySelectorAll('[data-tbl]').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('[data-tbl]').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    state.tableMode = btn.getAttribute('data-tbl');
+    renderTable(getFilteredRows());
+  });
+});
+
+document.getElementById('btnReset').addEventListener('click', () => {
+  state.uniqueOnly = false; state.mergeBMI = false;
+  document.getElementById('chkUniqueOnly').checked = false;
+  document.getElementById('chkMergeBMI').checked = false;
+  state.disorder = new Set(DIS_ORDER);
+  state.bmiRaw = new Set(BMI_RAW_ORDER);
+  state.bmiMerged = new Set(BMI_MERGED_ORDER);
+  state.gender = new Set(GENDER_ORDER);
+  state.occupation = new Set(ALL_OCCUPATIONS);
+  state.minAge = 27; state.maxAge = 59;
+  state.minSleep = 5.8; state.maxSleep = 8.5;
+  state.minStress = 3; state.maxStress = 8;
+  document.getElementById('minAge').value = 27; document.getElementById('maxAge').value = 59;
+  document.getElementById('minSleep').value = 5.8; document.getElementById('maxSleep').value = 8.5;
+  document.getElementById('minStress').value = 3; document.getElementById('maxStress').value = 8;
+  document.getElementById('lblAgeRange').textContent = '27–59';
+  document.getElementById('lblSleepRange').textContent = '5.8–8.5';
+  document.getElementById('lblStressRange').textContent = '3–8';
+  updateAll();
+});
+
+document.getElementById('btnExportCsv').addEventListener('click', () => {
+  if (!lastExportRows.length) return;
+  const csv = lastExportRows.map(r => r.map(v => `"${String(v).replace(/"/g, '""')}"`).join(',')).join('\n');
+  const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = `uneandmed_${state.tableMode}.csv`;
+  a.click();
+});
+
+document.getElementById('fileInput').addEventListener('change', e => {
+  const file = e.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = ev => {
+    const lines = ev.target.result.split(/\r?\n/).filter(l => l.trim() !== '');
+    if (lines.length < 2) return;
+    const hdr = lines[0].split(',').map(s => s.trim());
+    const idx = name => hdr.indexOf(name);
+    const seen = new Set(), parsed = [];
+    for (let i = 1; i < lines.length; i++) {
+      const c = lines[i].split(',').map(s => s.trim());
+      if (c.length < 13) continue;
+      const bp = c[idx('Blood Pressure')].split('/');
+      const key = c.slice(1).join('\u0001');
+      const isU = seen.has(key) ? 0 : 1;
+      seen.add(key);
+      parsed.push([
+        parseInt(c[idx('Person ID')], 10), c[idx('Gender')], parseInt(c[idx('Age')], 10),
+        c[idx('Occupation')], parseFloat(c[idx('Sleep Duration')]), parseInt(c[idx('Quality of Sleep')], 10),
+        parseInt(c[idx('Physical Activity Level')], 10), parseInt(c[idx('Stress Level')], 10),
+        c[idx('BMI Category')], parseInt(bp[0], 10), parseInt(bp[1], 10),
+        parseInt(c[idx('Heart Rate')], 10), parseInt(c[idx('Daily Steps')], 10), c[idx('Sleep Disorder')], isU
+      ]);
+    }
+    if (parsed.length) { ALL_ROWS = parsed; initOccupations(); document.getElementById('btnReset').click(); }
+  };
+  reader.readAsText(file, 'utf-8');
+});
+
+initOccupations();
+updateAll();
+</script>
+</body>
+</html>
